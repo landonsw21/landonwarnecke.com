@@ -1,0 +1,24 @@
+{
+ "width": 2400,
+ "canvas": [2400, 1155],
+ "bg": [236, 231, 224],
+ "sources": [
+  {"src": "PDFIMG:Bubble/Bubble.pdf:893", "box": [0.2113, 0.1986, 0.8118, 0.7809], "w": 650, "x": 2, "y": 210, "round": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.0, 0.0147, 0.2954, 0.4235], "w": 464, "x": 808, "y": 2, "over": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.348, 0.0006, 0.6443, 0.4087], "w": 464, "x": 1372, "y": 2, "over": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.6917, 0.0, 0.9881, 0.407], "w": 464, "x": 1934, "y": 2, "over": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.0009, 0.5924, 0.2976, 1.0], "w": 464, "x": 808, "y": 605, "over": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.3527, 0.5924, 0.6495, 1.0], "w": 464, "x": 1372, "y": 605, "over": true},
+  {"src": "PDFIMG:Bubble/Bubble.pdf:897", "box": [0.7045, 0.583, 1.0, 0.9912], "w": 464, "x": 1934, "y": 605, "over": true}
+ ],
+ "size": 42,
+ "labels": [
+  {"text": "Menu", "x": 327, "y": 911},
+  {"text": "Time", "x": 1040, "y": 517},
+  {"text": "Date", "x": 1604, "y": 517},
+  {"text": "Alarm", "x": 2166, "y": 517},
+  {"text": "Volume", "x": 1040, "y": 1120},
+  {"text": "Brightness", "x": 1604, "y": 1120},
+  {"text": "Sounds", "x": 2166, "y": 1120}
+ ]
+}

@@ -92,6 +92,10 @@ for i, p in enumerate(PROJECTS):
             # an image given as (key, alt, "wide") spans all the columns; a list of images is one full-width row at a
             # shared height, each as wide as its shape needs (a portrait beside a landscape takes about a third)
             def one(it):
+                if isinstance(it, tuple) and isinstance(it[0], list):   # ([...], "row"): a row that stays side by side
+                    return '<div class="lw-jrow is-row">' + "".join(          # on phones (Bubble's small mood images)
+                        img(k, a, extra=f' style="flex:{META[k]["w"] / META[k]["h"]:.4f} 1 0; --f:{META[k]["w"] / META[k]["h"]:.4f}" data-lb="{pid}"')
+                        for k, a in it[0]) + "</div>"
                 if isinstance(it, list):
                     if any(len(x) > 2 for x in it):   # a captioned row: each image with its caption under it; a caption that
                         def cap(c):                   # starts with a number ("1 Scoring") shows the number in ink, as a step
@@ -305,6 +309,9 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 .lw-jrow figcaption b{margin-right:8px; color:#2A1F1E; font-weight:700}
 @media (max-width: 860px){
  .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
+ .lw-palette{flex-direction:column}   /* one swatch per line, however long its text */
+ .lw-sec .lw-jrow.is-row{flex-direction:row; gap:8px}
+ .lw-sec .lw-jrow.is-row img{width:0; flex:var(--f) 1 0 !important}
  .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
  .lw-jrow.is-steps figure:last-child:nth-child(odd){flex-basis:100% !important}   /* an odd one out spans the row */
 }

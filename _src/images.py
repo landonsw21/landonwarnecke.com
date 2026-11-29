@@ -17,7 +17,7 @@ usage (from the repo root):
         ends (left side), and per label its text, side, line height y and the point "at" on the part (optional "x" moves
         that label's text), all in output pixels; a label without "at" is a plain caption centred on its x, y; an
         optional "box" crops the source first (fractions, as in add --box)
-  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3] [--gray]
+  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3] [--gray] [--bg #RRGGBB] [--tidy]
         SOURCE: a path, "PROJECT/file name.jpg" (searched inside that ID copy project folder),
                 "PDF:PROJECT/deck.pdf:PAGE", "PDFIMG:PROJECT/deck.pdf:OBJ" (an image embedded in a PDF, at its
                 own resolution; find OBJ with python3 _src/pdfimg.py deck.pdf OUTDIR), or a .HEIC file.
@@ -169,8 +169,32 @@ def boxed(im, box):
     return out
 
 
-def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0, gray=False):
-    im = flat(Image.open(resolve(src)))
+def tidy(im, fade=80):
+    """A cut-out render cleaned before it is set on a colour: specks of dust in its alpha (blobs under 200 px, apart
+    from the object and its shadow) are dropped, and alpha the frame cuts off (a shadow running out of the bottom of
+    Bubble's clock render) fades to nothing over the last `fade` px, so it doesn't stop in a straight line."""
+    import numpy as np
+    from scipy import ndimage
+    if im.mode != "RGBA":
+        return im
+    a = np.asarray(im).copy()
+    al = a[..., 3].astype(float)
+    lab, n = ndimage.label(al > 0)
+    if n > 1:
+        sizes = ndimage.sum(np.ones_like(al), lab, range(1, n + 1))
+        al[np.isin(lab, [i + 1 for i, z in enumerate(sizes) if z < 200])] = 0
+    h, w = al.shape
+    ramp = lambda m: np.clip(np.arange(m) / fade, 0, 1)
+    al *= np.minimum.outer(np.minimum(ramp(h), ramp(h)[::-1]), np.minimum(ramp(w), ramp(w)[::-1]))
+    a[..., 3] = al.round().astype("uint8")
+    return Image.fromarray(a)
+
+
+def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0, gray=False, bg=None, clean=False):
+    # bg: the colour behind a cut-out render (default the site's panel colour; Bubble's clock and timer sit on the
+    # project's light blue, the colour their shadows were rendered against); clean: tidy() the cut-out first
+    im = Image.open(resolve(src))
+    im = flat(tidy(im) if clean else im, tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5)) if bg else (236, 231, 224))
     if paper:
         im = paper_white(im)
     if flip:
@@ -307,24 +331,84 @@ def sheet(key, cols, sources, width=2400, rotate=0, gap=64, margin=40, photos=Fa
 
 FONT = os.path.join(HERE, "tools", "fonts", "Manrope[wght].ttf")
 INK = (42, 31, 30)
+MUTED = (106, 95, 88)
+
+
+def composed(spec, k):
+    """Several drawings set on one canvas (Bubble's CMF spec: the front and side views side by side). Each source is
+    cropped by `box`, scaled to `w` and placed at `x`, `y` (output px); `lift` turns paper grain lighter than that
+    level pure white so the pasted rectangles leave no seams; drawings combine by darkest pixel. `ink` thickens lines.
+    A source with `over` is laid on top instead (UI screens, whose light fills must not mix with the canvas), and
+    `round` keeps only the circle inscribed in its box (Bubble's menu, exported as a grey disc on white)."""
+    from PIL import ImageChops, ImageDraw, ImageFilter
+    W, H = spec["canvas"]
+    bg = tuple(spec.get("bg", (255, 255, 255)))
+    im = Image.new("RGB", (W * k, H * k), bg)
+    for s in spec["sources"]:
+        p = flat(Image.open(resolve(s["src"])), bg)
+        if s.get("paper"):
+            p = paper_white(p)
+        if s.get("box"):
+            p = boxed(p, s["box"])
+        w = s["w"] * k
+        p = p.resize((w, round(p.height * w / p.width)), Image.LANCZOS)
+        if s.get("lift"):
+            p = p.point(lambda v, l=s["lift"]: min(255, round(v * 255 / l)))
+        x, y = s["x"] * k, s["y"] * k
+        if s.get("round"):   # drawn 4x and scaled down for a smooth edge, inset a pixel so no white fringe shows
+            m = Image.new("L", (p.width * 4, p.height * 4), 0)
+            ImageDraw.Draw(m).ellipse([6 * k, 6 * k, m.width - 6 * k, m.height - 6 * k], fill=255)
+            im.paste(p, (x, y), m.resize(p.size, Image.LANCZOS))
+        elif s.get("over"):
+            im.paste(p, (x, y))
+        else:
+            im.paste(ImageChops.darker(im.crop((x, y, x + p.width, y + p.height)), p), (x, y))
+    if spec.get("ink"):
+        im = im.filter(ImageFilter.MinFilter(spec["ink"] * k + 1 - spec["ink"] * k % 2))
+    return im
 
 
 def label(key):
     """A render with labelled parts: each label is text in Manrope Medium with a leader line that runs level from
-    the text, then at 45 degrees to a dot on the part (drawn at 2x, then scaled down for smooth lines)."""
+    the text, then at 45 degrees to a dot on the part (drawn at 2x, then scaled down for smooth lines).
+    A label with `lines` is a spec callout instead (Bubble's CMF): a colour chip and two lines of text on one side of a
+    rule (`place` above or below it, so the rule always faces the drawing), and a straight leader from the rule's end
+    nearest the part to a dot on it; `x` is where the text starts (`align` left) or ends (`align` right)."""
     import json
     from PIL import ImageDraw, ImageFont
     spec = json.load(open(os.path.join(HERE, "labels", key + ".json")))
     w, k = spec["width"], 2
-    im = flat(Image.open(resolve(spec["source"])))
-    if spec.get("box"):
-        im = boxed(im, spec["box"])
-    im = im.resize((w * k, round(im.height * w * k / im.width)), Image.LANCZOS)
+    if "sources" in spec:
+        im = composed(spec, k)
+    else:
+        im = flat(Image.open(resolve(spec["source"])))
+        if spec.get("box"):
+            im = boxed(im, spec["box"])
+        im = im.resize((w * k, round(im.height * w * k / im.width)), Image.LANCZOS)
     d = ImageDraw.Draw(im)
     font = ImageFont.truetype(FONT, spec["size"] * k)
     font.set_variation_by_axes([500])
     lw, r, gap = 3 * k, 8 * k, 22 * k
     for lab in spec["labels"]:
+        if "lines" in lab:
+            ax, ay, x, y = lab["at"][0] * k, lab["at"][1] * k, lab["x"] * k, lab["y"] * k
+            lh = round(spec["size"] * 1.3 * k)
+            tw = max(d.textlength(t, font=font) for t in lab["lines"])
+            x0 = x if lab.get("align", "left") == "left" else x - tw
+            x1 = x0 + tw
+            above = lab.get("place", "above") == "above"
+            top = y - gap - lh * len(lab["lines"]) if above else y + gap
+            for i, t in enumerate(lab["lines"]):
+                d.text((x0, top + i * lh), t, font=font, fill=INK if i == 0 else MUTED, anchor="la")
+            cw, cg = 18 * k, 26 * k                       # the chip runs from the rule to the far edge of the text
+            cx = x0 - cg - cw if lab.get("align", "left") == "left" else x1 + cg
+            cy0, cy1 = (top, y) if above else (y, top + lh * len(lab["lines"]) - (lh - spec["size"] * k))
+            d.rectangle([cx, cy0, cx + cw, cy1], fill=tuple(int(lab["chip"][i:i + 2], 16) for i in (1, 3, 5)))
+            end = x0 if abs(ax - x0) < abs(ax - x1) else x1
+            d.line([(x0, y), (x1, y)], fill=INK, width=lw)
+            d.line([(end, y), (ax, ay)], fill=INK, width=lw)
+            d.ellipse([ax - r, ay - r, ax + r, ay + r], fill=INK)
+            continue
         if "at" not in lab:   # a caption: text centred on (x, y), no leader line
             d.text((lab["x"] * k, lab["y"] * k), lab["text"], font=font, fill=INK, anchor="mm")
             continue
@@ -425,15 +509,17 @@ if __name__ == "__main__":
         sheet(pos[0], int(pos[1]), pos[2:], opts["--width"], opts["--rotate"], gap=opts["--gap"], margin=min(40, opts["--gap"]), photos=photos, aspect=aspect, match=match)
     else:
         opts = {"--width": 1800, "--rotate": 0, "--ink": 0}
-        pos, box = [], None
+        pos, box, bg = [], None, None
         it = iter(args[1:])
         for a in it:
             if a in opts:
                 opts[a] = float(next(it)) if a == "--rotate" else int(next(it))
             elif a == "--box":
                 box = [float(next(it)) for _ in range(4)]
-            elif a not in ("--flip", "--paper", "--gray"):
+            elif a == "--bg":
+                bg = next(it)
+            elif a not in ("--flip", "--paper", "--gray", "--tidy"):
                 pos.append(a)
         if len(pos) != 2:
             sys.exit(__doc__)
-        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"], gray="--gray" in args)
+        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"], gray="--gray" in args, bg=bg, clean="--tidy" in args)

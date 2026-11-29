@@ -11,10 +11,17 @@ Image.MAX_IMAGE_PIXELS = None
 
 
 def _index(data):
+    # each object's dictionary runs from "N 0 obj <<" to its own "stream"; an object without a stream (a font, a page)
+    # reaches "endobj" first and is skipped, so its dictionary can't swallow the next object (Bubble's timer render
+    # lost its SMask that way)
     objs = {}
-    for m in re.finditer(rb"(\d+)\s+0\s+obj\s*<<(.*?)>>\s*stream\r?\n", data, re.S):
-        if re.search(rb"/Subtype\s*/Image", m.group(2)):
-            objs[int(m.group(1))] = (m.group(2), m.end())
+    for m in re.finditer(rb"(\d+)\s+0\s+obj\s*<<", data):
+        s, e = data.find(b"stream", m.end()), data.find(b"endobj", m.end())
+        if s < 0 or 0 <= e < s:
+            continue
+        d = data[m.end():s]
+        if re.search(rb"/Subtype\s*/Image", d):
+            objs[int(m.group(1))] = (d, s + 6 + (2 if data[s + 6:s + 8] == b"\r\n" else 1))
     return objs
 
 

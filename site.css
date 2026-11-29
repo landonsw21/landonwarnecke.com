@@ -137,6 +137,9 @@ body{margin:0; background:var(--lw-bg); font-family:var(--lw-font-sans)}
 .lw-jrow figcaption b{margin-right:8px; color:var(--lw-ink); font-weight:700}
 @media (max-width: 860px){
  .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
+ .lw-palette{flex-direction:column}   /* one swatch per line, however long its text */
+ .lw-sec .lw-jrow.is-row{flex-direction:row; gap:8px}
+ .lw-sec .lw-jrow.is-row img{width:0; flex:var(--f) 1 0 !important}
  .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
  .lw-jrow.is-steps figure:last-child:nth-child(odd){flex-basis:100% !important}   /* an odd one out spans the row */
 }

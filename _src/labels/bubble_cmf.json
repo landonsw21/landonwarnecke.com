@@ -1,0 +1,19 @@
+{
+ "width": 2400,
+ "canvas": [2400, 1310],
+ "bg": [255, 255, 255],
+ "ink": 2,
+ "sources": [
+  {"src": "PDFIMG:Bubble/Bubble CMF Spec Sheet.pdf:175", "box": [0.296, 0.115, 0.728, 0.912], "w": 825, "x": 227, "y": 245, "paper": true, "lift": 238},
+  {"src": "PDFIMG:Bubble/Bubble CMF Spec Sheet.pdf:171", "box": [0.282, 0.115, 0.765, 0.912], "w": 922, "x": 1260, "y": 245, "paper": true, "lift": 238}
+ ],
+ "size": 46,
+ "labels": [
+  {"lines": ["Teal hard plastic", "Injection molded"],       "chip": "#54849C", "x": 110,  "y": 215,  "place": "above", "at": [460, 445]},
+  {"lines": ["Yellow matte plastic", "Injection molded"],    "chip": "#F0B46C", "x": 1000, "y": 215,  "place": "above", "at": [1692, 485]},
+  {"lines": ["Teal hard plastic", "Injection molded"],       "chip": "#54849C", "x": 2290, "y": 215,  "place": "above", "align": "right", "at": [1994, 398]},
+  {"lines": ["Bright red soft plastic", "Co-molded"],        "chip": "#E03C31", "x": 110,  "y": 1135, "place": "below", "at": [464, 1028]},
+  {"lines": ["Dark red hard plastic", "Co-molded"],          "chip": "#91323B", "x": 850,  "y": 1135, "place": "below", "at": [614, 922]},
+  {"lines": ["Bright red silicone", "Injection molded"],     "chip": "#E03C31", "x": 2290, "y": 1135, "place": "below", "align": "right", "at": [1915, 1036]}
+ ]
+}
