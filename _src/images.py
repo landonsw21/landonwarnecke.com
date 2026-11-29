@@ -17,7 +17,7 @@ usage (from the repo root):
         ends (left side), and per label its text, side, line height y and the point "at" on the part (optional "x" moves
         that label's text), all in output pixels; a label without "at" is a plain caption centred on its x, y; an
         optional "box" crops the source first (fractions, as in add --box)
-  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3] [--gray] [--bg #RRGGBB] [--tidy]
+  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3] [--gray] [--bg #RRGGBB] [--tidy] [--lift N]
         SOURCE: a path, "PROJECT/file name.jpg" (searched inside that ID copy project folder),
                 "PDF:PROJECT/deck.pdf:PAGE", "PDFIMG:PROJECT/deck.pdf:OBJ" (an image embedded in a PDF, at its
                 own resolution; find OBJ with python3 _src/pdfimg.py deck.pdf OUTDIR), or a .HEIC file.
@@ -302,13 +302,15 @@ def tidy(im, fade=80):
     return Image.fromarray(a)
 
 
-def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0, gray=False, bg=None, clean=False):
+def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0, gray=False, bg=None, clean=False, lift=0):
     # bg: the colour behind a cut-out render (default the site's panel colour; Bubble's clock and timer sit on the
     # project's light blue, the colour their shadows were rendered against); clean: tidy() the cut-out first
     im = Image.open(resolve(src))
     im = flat(tidy(im) if clean else im, tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5)) if bg else (236, 231, 224))
     if paper:
         im = paper_white(im)
+    if lift:   # anything at or above this level goes white (a page laid out from panels of different paper greys)
+        im = im.point(lambda v: min(255, round(v * 255 / lift)))
     if flip:
         im = ImageOps.mirror(im)
     if rotate:
@@ -620,7 +622,7 @@ if __name__ == "__main__":
             sys.exit(__doc__)
         sheet(pos[0], int(pos[1]), pos[2:], opts["--width"], opts["--rotate"], gap=opts["--gap"], margin=min(40, opts["--gap"]), photos=photos, aspect=aspect, match=match)
     else:
-        opts = {"--width": 1800, "--rotate": 0, "--ink": 0}
+        opts = {"--width": 1800, "--rotate": 0, "--ink": 0, "--lift": 0}
         pos, box, bg = [], None, None
         it = iter(args[1:])
         for a in it:
@@ -634,4 +636,4 @@ if __name__ == "__main__":
                 pos.append(a)
         if len(pos) != 2:
             sys.exit(__doc__)
-        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"], gray="--gray" in args, bg=bg, clean="--tidy" in args)
+        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"], gray="--gray" in args, bg=bg, clean="--tidy" in args, lift=opts["--lift"])
