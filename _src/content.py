@@ -10,7 +10,7 @@ PROJECTS = [
          line="Napkin holder",
          meta=[("Type", "Sheet-metal napkin holder for restaurants")],
          sections=[
-             ("overview", "Overview", ["One piece of metal, folded rather than fastened, so there are no screws or rivets to see. [TO WRITE: the brief or constraint, and who it is for.]"],
+             ("overview", "Overview", ["Research into existing holders compared added utility, how easily a napkin comes out and how much table space each takes. WEDGE is one piece of metal, folded rather than fastened, so there are no screws or rivets to see. [TO WRITE: the brief or constraint, and who it is for.]"],
               [], 1),
              ("ideation", "Ideation", ["Thumbnail sheets explored directions from one-piece bent and box forms to spines, drapes and interlocking frames. "
                                        "Five concepts were then refined, each as a sketch and a paper sketch model: Pen & Paper, Stilt, Plat, Nook and Slab."],
@@ -31,8 +31,8 @@ PROJECTS = [
          line="Desktop AC unit",
          meta=[("Type", "Small, quiet air conditioner for home offices"), ("Tools", "Rhino, KeyShot")],
          sections=[
-             ("overview", "Overview", ["A small, quiet desktop air conditioner for the home office."], [], 1),
-             ("research", "Research", ["<strong>User group:</strong> home office. <strong>Priorities:</strong> small footprint, quiet, ease of use."],
+             ("overview", "Overview", ["For remote and hybrid workers, who want cooling within arm’s reach that stays out of the way of their work."], [], 1),
+             ("research", "Research", ["Current desk fans and portable AC units are bulky, take up desk space, need ice or vibrate while you work. Users care how it looks but put ease of use and fit with the workspace first."],
               [], 1),
              ("ideation", "Ideation", ["Directions included a desk clip-on, a windowsill unit, surround cooling, a desktop unit and multidirectional airflow."],
               [("moai_thumbs", "MOAI thumbnail sketches"), ("moai_m4", "MOAI cardboard and block models with comparison objects"), ("moai_m1", "MOAI pink foam sketch models")], 1),
