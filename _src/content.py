@@ -143,7 +143,7 @@ PROJECTS = [
          line="Coming soon: climate-controlled enclosure",
          meta=[("Type", "Climate-controlled enclosure for first-time reptile and amphibian keepers"), ("Status", "In progress")],
          sections=[
-             ("overview", "Overview", ["A climate-controlled enclosure for first-time reptile and amphibian keepers, designed as a GIA project."], [], 1),
+             ("overview", "Overview", ["A climate-controlled enclosure for first-time reptile and amphibian keepers."], [], 1),
              ("user", "The user", ["<strong>Avery Daniels</strong>, 23, a first-time keeper setting up a first enclosure at home. Avery wants a healthy animal and the companionship that comes with it, and worries about getting the habitat wrong without knowing it."],
               [], 1),
              ("journey", "Journey", ["Pick an animal, buy the kit, set it up, check it, keep it right. Pain points: live feeding, cleaning the tank, misting, knowing the right temperature and opposing climate controls."],
