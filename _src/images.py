@@ -408,10 +408,16 @@ def sheet(key, cols, sources, width=2400, rotate=0, gap=64, margin=40, photos=Fa
     for src in sources:
         shape, turn, fix = aspect, rotate, False
         tail = src.rsplit("@", 1)[1] if "@" in src else ""
-        if tail and all(t.startswith("r") or ":" in t or t == "degreen" for t in tail.split(",")):
+        bare, lift = False, 0   # "@bare": only a hairline edge to paint out, no name line (keeps drawings that run
+        # to the bottom); "@lift230": anything at or above that grey goes white (a page laid out from panels of different greys)
+        if tail and all(t.startswith(("r", "lift")) or ":" in t or t in ("degreen", "bare") for t in tail.split(",")):
             src = src.rsplit("@", 1)[0]
             for t in tail.split(","):
-                if t == "degreen":
+                if t == "bare":
+                    bare = True
+                elif t.startswith("lift"):
+                    lift = int(t[4:])
+                elif t == "degreen":
                     fix = True
                 elif t.startswith("r"):
                     turn = int(t[1:])
@@ -421,11 +427,13 @@ def sheet(key, cols, sources, width=2400, rotate=0, gap=64, margin=40, photos=Fa
         im = flat(Image.open(resolve(src)))
         if fix:
             im = degreen(im)
+        if lift:
+            im = im.point(lambda v: min(255, round(v * 255 / lift)))
         if turn:
             im = im.rotate(-turn, expand=True)
         if shape:
             im = crop(im, 0.5, 0.5, 1, shape)
-        pages.append(im if photos else drawn(im))
+        pages.append(im if photos else drawn(im, 0.01, 0.01, 0.005) if bare else drawn(im))
     if match:
         pages = match_tone(pages)
     rows = [pages[i:i + cols] for i in range(0, len(pages), cols)]
