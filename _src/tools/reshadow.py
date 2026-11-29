@@ -225,19 +225,25 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         bottom = np.where(obj_alpha >= 0.97, rows, -1).max(0).astype(float)          # its lowest pixel in each column
         h = np.where(bottom[None, :] >= 0, bottom[None, :] - rows, np.inf)
         orig = orig * (1 - amt * wdir * np.exp(-np.clip(h, 0, None) / fo))[..., None]
-    if clock is not None and rim:   # the render's studio rim light on the side away from the window, cut to a dim sliver
-        cov_ = clock[1]
+    if clock is not None and rim:   # the render's bright rim along the dome's right edge (away from the window) is
+        cov_ = clock[1]             # replaced by the dome's own colour from just inside it: the line goes, the body stays
+        dep = rim["depth"]
         inside = cov_ > 0.5
-        dist = ndimage.gaussian_filter(ndimage.distance_transform_edt(inside), 1.0)
-        gy_, gx_ = np.gradient(ndimage.gaussian_filter(cov_, 15))    # a smooth outward direction
-        facing = np.clip(-gx_ / np.maximum(np.hypot(gx_, gy_), 1e-9), 0, 1) ** 1.5   # edges that face right
-        col = orig / np.maximum(cov_, 1e-3)[..., None]
-        teal = np.clip(((col[..., 2] - col[..., 0]) - 25) / 20, 0, 1)                 # on the teal dome only
-        w, sl, amt, slamt = rim["width"], rim["sliver"], rim["amount"], rim["sliver_amount"]
-        t = np.clip((dist - sl) / 3, 0, 1)                                            # the sliver at the edge, then the band
-        band = amt * np.clip((w + 15 - dist) / 15, 0, 1)
-        darken = (slamt * (1 - t) + band * t) * facing * teal * inside
-        orig = orig * (1 - darken)[..., None]
+        dist = np.where(inside, ndimage.distance_transform_edt(inside) - 1, 0)        # 0 on the outermost pixel
+        gy_, gx_ = np.gradient(ndimage.gaussian_filter(cov_, 3))
+        gn = np.maximum(np.hypot(gx_, gy_), 1e-9)
+        nx, ny = gx_ / gn, gy_ / gn                                                   # pointing into the clock
+        st = orig / np.maximum(cov_, 1e-3)[..., None]
+        sel = (cov_ > 0.02) & (dist <= dep)
+        yy_, xx_ = np.mgrid[0:H, 0:W]
+        step_in = dep + 1.5 - dist
+        sy, sx = yy_ + ny * step_in, xx_ + nx * step_in
+        smp = np.stack([ndimage.map_coordinates(st[..., k], [sy[sel], sx[sel]], order=1) for k in range(3)], -1)
+        facing = np.clip((-nx[sel] - 0.5) / 0.3, 0, 1)                                # edges that clearly face right
+        teal = np.clip(((smp[:, 2] - smp[:, 0]) - 25) / 20, 0, 1)                     # on the teal dome only
+        w = (facing * teal)[:, None]
+        orig = orig.copy()
+        orig[sel] = (st[sel] * (1 - w) + smp * w) * cov_[sel][:, None]                # only these pixels are written back
     out = orig + out * (1 - clock[1])[..., None] if clock is not None else out * (1 - o) + orig * o
     result = Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
     return (result, F) if return_light else result
