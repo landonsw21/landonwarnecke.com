@@ -14,8 +14,9 @@ table around it), and a new one is multiplied in. The new shadow comes from a si
 - receivers: the tabletop, the top of the lamp's base and the front of its pole, each with its own normal.
 For every receiver pixel, the share of its light the sphere blocks is summed over a few thousand directions, and the
 pixel is darkened by `strength` times that share (the rest is light the clock and room bounce back in).
-The shadow's dark core around the base is then deepened with a flat mask: an ellipse (`core`: centre, radii,
-the factor it multiplies by, feather in px), off the object.
+The shadow's dark core is then deepened with a mask around the clock's footprint, the circle where its base
+meets the table (`core`: its centre in the image and radius on the table, how much it darkens at the circle's edge,
+and the distance on the table over which that fades), off the object.
 """
 import numpy as np
 from PIL import Image, ImageDraw
@@ -149,10 +150,9 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     F = 1 + ((Ft - 1) * wt + (Fl - 1) * wl) / np.maximum(ws, 1e-3) * np.clip(ws * 2, 0, 1)
     out = a * F[..., None]
     if core:
-        (x, y, rx, ry), k, fe = core["ellipse"], core["amount"], core["feather"]
-        m = Image.new("L", (W, H), 0)
-        ImageDraw.Draw(m).ellipse([x - rx, y - ry, x + rx, y + ry], fill=255)
-        out *= (1 - (1 - k) * ndimage.gaussian_filter(np.asarray(m, float) / 255, fe))[..., None]
+        (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
+        r = np.hypot(xx - fx, (fy - yy) / s)                        # distance on the table from the footprint's centre
+        out *= (1 - core["amount"] * np.exp(-np.clip(r - fr, 0, None) / core["falloff"]))[..., None]
     orig = np.asarray(im.convert("RGB"), float)
     o = np.clip((obj_alpha - 0.94) / 0.06, 0, 1)[..., None]
     out = out * (1 - o) + orig * o
