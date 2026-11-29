@@ -126,7 +126,7 @@ def place_render(rgba, at, size):
 
 
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False, tighten=None, gradient=None, edge=None, clock=None, rim=None):
+             return_light=False, tighten=None, gradient=None, edge=None, clock=None, rim=None, cast=None):
     """`clock` = (premultiplied colour, coverage) from place_render: `im` is then the clean photo, nothing painted is
     lifted out, and the clock is laid on last. With return_light, also returns the light left at each pixel
     (1 = unshaded), for the reflection to dim by."""
@@ -153,12 +153,12 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     D = directions()
     L = radiance(D, *light)
     dist = ndimage.distance_transform_edt(~obj)
-    def table_grid(st, sel_px):                 # the tabletop on a grid of `st` px, then spread back to every pixel
+    def table_grid(st, sel_px, Lr=None, k=None):   # the tabletop on a grid of `st` px, then spread back to every pixel
         ys, xs = np.mgrid[0:H:st, 0:W:st]
         g = np.ones(ys.shape)
         sel = sel_px[::st, ::st]
         P = np.stack([xs[sel], (v0 - ys[sel]) / s, np.zeros(sel.sum())], 1).astype(float)
-        g[sel] = 1 - strength * blocked(P, np.tile([0, 0, 1.0], (len(P), 1)), sphere, D, L)
+        g[sel] = 1 - (strength if k is None else k) * blocked(P, np.tile([0, 0, 1.0], (len(P), 1)), sphere, D, L if Lr is None else Lr)
         return ndimage.zoom(g, st, order=1)[:H, :W]
     grow = ndimage.binary_dilation(poly, iterations=12)
     Ft = np.where(dist < 380, table_grid(step, grow & (dist < 400)), table_grid(8, grow))   # fine near the clock
@@ -206,6 +206,13 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         Dk = 1 - F
         t = np.clip((Dk - lo) / (hi - lo), 0, 1)
         F = 1 - np.where(Dk < hi, hi * t * t * (3 - 2 * t), Dk)
+        out = a * F[..., None]
+    if cast:   # a second, crisper shadow from another light (Bubble: the key light the lamp's own shadow shows), on the
+        # tabletop only and with only that light's share blocked, laid over the first at `opacity`
+        Lc = radiance(D, 0.0, cast["light"], 0.0)
+        kc = strength * cast["share"] * cast["opacity"]
+        Fc = np.where(dist < 380, table_grid(step, grow & (dist < 400), Lc, kc), table_grid(8, grow, Lc, kc))
+        F = F * (1 + (Fc - 1) * ndimage.gaussian_filter(table.astype(float), 1.2))
         out = a * F[..., None]
     if core:
         (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
