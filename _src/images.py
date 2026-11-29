@@ -69,7 +69,8 @@ HERO_FIX = {
         mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),   # the clock render placed in the scene: scale, x, y
         base=(1263, 1488),                                              # columns where the clock's base meets the table
         surface=[(900, 500), (2000, 500), (2000, 510), (1444, 851), (900, 677)],   # the table top (front and right edges)
-        strength=0.3, fade=110, blur=(0.8, 2.5))),
+        strength=0.3, fade=110, blur=(0.8, 2.5),
+        shaded=1.0)),                     # the reflection dims with the shadow, by the same factor as the table
 }
 
 
@@ -156,14 +157,16 @@ def crop(im, cx, cy, wf, ar):
     return im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch)))
 
 
-def reflect(im, mask, at, base, surface, strength, fade, blur):
+def reflect(im, mask, at, base, surface, strength, fade, blur, light=None, shaded=0.0):
     """A reflection on a glossy surface for an object composited onto it, made like the scene's own (Bubble's
     nightstand: the books are mirrored there, softly, fading downward). The object's outline comes from the alpha of
     the render that was placed in the scene (`mask`, at scale and offset `at`). Each column is mirrored about the
     object's bottom edge, which is where it meets the surface across the `base` columns; beyond them (the ring that
     overhangs, the far side of the dome) the mirror line stays at the base's end height. The reflection starts at
     `strength` opacity, fades over `fade` px, blurs from blur[0] to blur[1] px with distance, and stays on the
-    `surface` polygon and off the object itself."""
+    `surface` polygon and off the object itself. With `light`, the light left on the surface after the object's
+    shadow (from reshadow), the reflection dims where the shadow is: the part of the object it shows near the
+    contact is in that shadow too; `shaded` is how much (1 = by the same factor as the surface)."""
     import numpy as np
     from PIL import ImageDraw, ImageFilter
     from scipy import ndimage
@@ -195,6 +198,8 @@ def reflect(im, mask, at, base, surface, strength, fade, blur):
     ImageDraw.Draw(keep).polygon([tuple(p) for p in surface], fill=255)
     keep = np.asarray(keep.filter(ImageFilter.GaussianBlur(1)), float) / 255 * (1 - np.clip(O * 2, 0, 1))
     w = (k * keep)[..., None]
+    if light is not None:
+        Rb = Rb * (1 - shaded * (1 - light))[..., None]
     out = a * (1 - w * Ob[..., None]) + w * Rb
     return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8"))
 
@@ -220,9 +225,9 @@ def heroes(keys):
             sys.path.insert(0, os.path.join(HERE, "tools"))
             from reshadow import reshadow
             sh = dict(HERO_FIX[key]["shadow"])
-            c = reshadow(c, placed_alpha(sh.pop("mask"), sh.pop("at"), c.size), **sh)
+            c, lit = reshadow(c, placed_alpha(sh.pop("mask"), sh.pop("at"), c.size), return_light=True, **sh)
         if "reflect" in HERO_FIX.get(key, {}):
-            c = reflect(c, **HERO_FIX[key]["reflect"])
+            c = reflect(c, light=lit if "shadow" in HERO_FIX[key] else None, **HERO_FIX[key]["reflect"])
         if box:
             c = crop(c, *box)
         if c.width > HERO_W:

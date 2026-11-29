@@ -91,7 +91,9 @@ def clean_plate(a, table, obj, zone, top, keep):
     return a / F
 
 
-def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2):
+def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
+             return_light=False):
+    """With return_light, also returns the light left at each pixel (1 = unshaded), for the reflection to dim by."""
     a = np.asarray(im.convert("RGB"), float)
     H, W = a.shape[:2]
     s, v0 = camera
@@ -152,8 +154,11 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     if core:
         (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
         r = np.hypot(xx - fx, (fy - yy) / s)                        # distance on the table from the footprint's centre
-        out *= (1 - core["amount"] * np.exp(-np.clip(r - fr, 0, None) / core["falloff"]))[..., None]
+        cf = 1 - core["amount"] * np.exp(-np.clip(r - fr, 0, None) / core["falloff"])
+        out *= cf[..., None]
+        F = F * cf
     orig = np.asarray(im.convert("RGB"), float)
     o = np.clip((obj_alpha - 0.94) / 0.06, 0, 1)[..., None]
     out = out * (1 - o) + orig * o
-    return Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
+    result = Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
+    return (result, F) if return_light else result
