@@ -63,9 +63,9 @@ HERO_FIX = {
         light=(0.78, (26.0, 32.0, 40.0), 0.5),     # ambient share; window lobe elevation, azimuth left of the camera, spread (deg); bounce from below
         strength=0.55,
         tighten=(0.28, 2.5),                       # shading lighter than 28% falls off faster: a tighter, less soft shadow
-        core=dict(footprint=(1370, 624, 156), amount=0.6, falloff=20,   # dark core: a mask around the base's circular footprint,
+        core=dict(footprint=(1370, 624, 156), amount=0.54, falloff=20,   # dark core: a mask around the base's circular footprint,
                   toward=((0.707, -0.707), 0.3, 1.5),           # gathered at its bottom-right (30% of it at the far side),
-                  on_object=(0.4, 25)),                         # and on the clock's own lower surface, fading up 25 px
+                  on_object=(0.2, 25)),                         # and on the clock's own lower surface, fading up 25 px
         table_poly=[(230, 0), (2000, 0), (2000, 510), (1444, 851), (230, 469)],   # the top's front and right edges
         lamp=dict(box=(1490, 0, 1870, 530), axis_x=1619, axis_z=438, radius=98, disc_h=12, pole_bottom=440)),
       reflect=dict(
