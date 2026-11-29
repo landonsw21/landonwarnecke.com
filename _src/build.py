@@ -336,6 +336,8 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 @media (max-width: 860px){
  .lw-proj{padding-bottom:16px; scroll-margin-top:70px}
  .lw-card{--h:clamp(236px, 36svh, 300px)}
+ /* opening a project keeps its title image exactly as it rests (no resize, zoom or pan); the project opens below it */
+ .lw-proj.is-open .lw-card, .lw-proj.is-open:hover .lw-card{height:var(--h)}
  .lw-card-body{padding:16px; gap:8px}
  .lw-card-name{font-size:24px}
  .lw-card-line{font-size:14px; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2}
