@@ -10,7 +10,7 @@ PROJECTS = [
          line="Napkin holder",
          meta=[("Type", "Sheet-metal napkin holder for restaurants")],
          sections=[
-             ("overview", "Overview", ["Research into existing holders compared added utility, how easily a napkin comes out and how much table space each takes. WEDGE is one piece of metal, folded rather than fastened, so there are no screws or rivets to see. [TO WRITE: the brief or constraint, and who it is for.]"],
+             ("overview", "Overview", ["WEDGE is a restaurant napkin holder folded from a single piece of metal, with no screws or rivets to see. Research into existing holders compared their added utility, how easily a napkin comes out and how much table space they take. [TO WRITE: the brief or constraint, and who it is for.]"],
               [], 1),
              ("ideation", "Ideation", ["Thumbnail sheets explored directions from one-piece bent and box forms to spines, drapes and interlocking frames. "
                                        "Five concepts were then refined, each as a sketch and a paper sketch model: Pen & Paper, Stilt, Plat, Nook and Slab."],
@@ -31,7 +31,7 @@ PROJECTS = [
          line="Desktop AC unit",
          meta=[("Type", "Small, quiet air conditioner for home offices"), ("Tools", "Rhino, KeyShot")],
          sections=[
-             ("overview", "Overview", ["For remote and hybrid workers, who want cooling within arm’s reach that stays out of the way of their work."], [], 1),
+             ("overview", "Overview", ["MOAI is a desktop air conditioner for remote and hybrid workers that keeps cool air within arm’s reach without getting in the way of their work."], [], 1),
              ("research", "Research + product teardown", ["Current desk fans and portable AC units are bulky, take up desk space, need ice or vibrate while you work. Users care how it looks but put ease of use and fit with the workspace first."],
               [("moai_teardown", "Component teardown of an existing desktop cooling unit: housings, grilles, fan, filter, tank and circuit board")], "side"),
              ("ideation", "Ideation", ["Directions included a desk clip-on, a windowsill unit, surround cooling, a desktop unit and multidirectional airflow."],
@@ -46,7 +46,7 @@ PROJECTS = [
          line="Pomegranate toolset",
          meta=[("Type", "Wood and aluminum kitchen tools"), ("Team", "Dhwani & Landon")],
          sections=[
-             ("overview", "Overview", ["A toolset that makes preparing pomegranates easier while honoring the careful ritual around the fruit."], [], 1),
+             ("overview", "Overview", ["ANAR KARI is a wood and aluminum toolset that makes preparing pomegranates easier while honoring the careful ritual around the fruit."], [], 1),
              ("research", "Research", ["Interviews covered the people, dishes and traditions around the fruit. We tested current methods, from mortar and pestle to hammering and shaking, and studied blade length and shape, bowl size and pestle shape."],
               [("anar_cultural", "Cultural understanding: dishes, interviews and the ritual around the fruit"),
                ("anar_testing", "Current products and testing: pressing, tapping, mortar and pestle, straining")], 1),
@@ -66,7 +66,7 @@ PROJECTS = [
          line="Kids' alarm clock and timer",
          meta=[("Type", "Playful alarm clock with a removable timer"), ("Team", "Landon & Zetta Prendergast"), ("Users", "Kids 6–12")],
          sections=[
-             ("overview", "Overview", ["Helps kids wake up and keep track of time."], [], 1),
+             ("overview", "Overview", ["Bubble is an alarm clock with a removable timer that helps kids wake up and keep track of time."], [], 1),
              ("research", "Research", ["Many kids can’t keep phones in their rooms at night, yet need alarms and timers while they are learning to tell time. "
                                        "Today’s clocks are jarring, too bright or too dark, and hard to set. These early school years are when time-management habits take shape, and a clock children can read and set independently gives them ownership of their routines."], [], 1),
              ("ideation", "Ideation + form", ["Sketches and form studies converged on a round, bubble-like body."],
@@ -87,7 +87,7 @@ PROJECTS = [
          line="Watercolor bag",
          meta=[("Type", "Plein air watercolor bag"), ("Materials", "Sunforger canvas, elastic, foam")],
          sections=[
-             ("overview", "Overview", ["For <strong>Raul Beardsley</strong>, a plein air watercolorist, pigments and tools get lost in larger bags, leftover pigment and water breed mold and mildew, and water is hard to carry and use."], [], 1),
+             ("overview", "Overview", ["Fern is a watercolor bag for plein air painters like <strong>Raul Beardsley</strong>, who loses pigments and tools in larger bags, fights mold and mildew where pigment and water collect, and finds water awkward to carry and use."], [], 1),
              ("question", "How might we", ["<span style=\"font-size:24px; line-height:1.3; font-weight:600; letter-spacing:-0.02em\">How might we help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?</span>"], [], 1),
              ("research", "Research", ["A survey of existing watercolor kits, rolls and pouches."],
               [("fern_supplies", "The supplies a plein air kit has to hold"), ("fern_kits", "Existing watercolor kits and pouches")], 1),
@@ -105,7 +105,7 @@ PROJECTS = [
          line="Skincare set",
          meta=[("Type", "Refillable face wash and moisturizer bottles"), ("Tools", "Illustrator, Rhino, KeyShot")],
          sections=[
-             ("overview", "Overview", ["Designed for a style-driven urban creative who finds today's products masculine, loud and underperforming, and wants a set that fits a small counter with a sturdy, premium pump."], [], 1),
+             ("overview", "Overview", ["AXIO is a refillable face wash and moisturizer pair for a style-driven urban creative who finds today’s products masculine, loud and underperforming. He wants a set that fits a small counter, with a sturdy, premium pump."], [], 1),
              ("ideation", "Ideation", [],
               [("axio_sketches", "AXIO sketches: bottle pairs that nest, contrast, stand apart or unify, dispensing heads, and five refined concepts", "wide"),
                ("axio_foam2", "Foam sketch models with pumps, testing the hierarchy between the two bottles", "wide")], 1),
@@ -126,7 +126,7 @@ PROJECTS = [
          line="Table light",
          meta=[("Type", "Framed table light with a glowing paper insert"), ("Materials", "Yupo, polystyrene")],
          sections=[
-             ("overview", "Overview", ["A soft, graded glow, shaped by the profile of the insert."], [], 1),
+             ("overview", "Overview", ["ANDON is a framed table light whose paper insert shapes a soft, graded glow."], [], 1),
              ("inspiration", "Inspiration", ["Geometric, simple, fun. References included Venini glass and Japanese andon lanterns."],
               [("andon_bottles", "Venini Bolle bottles by Tapio Wirkkala"), ("andon_lanterns", "Paper andon lanterns glowing on a wooden table")], 2),
              ("ideation", "Ideation", ["Sketches explored lantern forms, boxes and frame layouts."],
@@ -143,7 +143,7 @@ PROJECTS = [
          line="Coming soon: climate-controlled enclosure",
          meta=[("Type", "Climate-controlled enclosure for first-time reptile and amphibian keepers"), ("Status", "In progress")],
          sections=[
-             ("overview", "Overview", ["A climate-controlled enclosure for first-time reptile and amphibian keepers. A GIA project."], [], 1),
+             ("overview", "Overview", ["Vivarium is a climate-controlled enclosure for first-time reptile and amphibian keepers, designed as a GIA project."], [], 1),
              ("user", "The user", ["<strong>Avery Daniels</strong>, 23, a first-time keeper setting up a first enclosure at home. Avery wants a healthy animal and the companionship that comes with it, and worries about getting the habitat wrong without knowing it."],
               [], 1),
              ("journey", "Journey", ["Pick an animal, buy the kit, set it up, check it, keep it right. Pain points: live feeding, cleaning the tank, misting, knowing the right temperature and opposing climate controls."],
