@@ -47,13 +47,12 @@ PROJECTS = [
          meta=[("Type", "Wood and aluminum kitchen tools"), ("Team", "Dhwani & Landon")],
          sections=[
              ("overview", "Overview", ["A toolset that makes preparing pomegranates easier while honoring the careful ritual around the fruit."], [], 1),
-             ("research", "Research", ["Cultural understanding came from interviews about users, dishes and the ritual around the fruit. We tested current products, including mortar and pestle and hammering or shaking, and studied blade length and shape, bowl size and pestle shape."],
+             ("research", "Research", ["Interviews covered the people, dishes and traditions around the fruit. We tested current methods, from mortar and pestle to hammering and shaking, and studied blade length and shape, bowl size and pestle shape."],
               [("anar_cultural", "Cultural understanding: dishes, interviews and the ritual around the fruit"),
                ("anar_testing", "Current products and testing: pressing, tapping, mortar and pestle, straining")], 1),
-             ("drivers", "Design drivers", ["<strong>Opportunity:</strong> current pomegranate tools often use violent or forceful methods of removing seeds, taking away from the delicate, caring process.",
-                                            "Honor the careful, delicate process. Connect to the cultural, familial and ritual process. Be designed uniquely and recognizably for pomegranates."],
+             ("drivers", "Design drivers", ["Current tools remove seeds by force, which takes away from a delicate process. The set should connect to the family and cultural traditions around the fruit and be recognizably made for pomegranates."],
               [("anar_moodboard", "Anar Kari moodboard")], 1),
-             ("ideation", "Ideation", ["Shared nostalgia around pomegranates, family traditions and target tasks (fruit preparation, juicing and tea making) guided concept development."],
+             ("ideation", "Ideation", ["Shared memories of the fruit and three target tasks, preparing, juicing and tea making, guided the concepts."],
               [("anar_sk1", "Anar Kari concept sketches"), ("anar_sk2", "Anar Kari bowl form sketches")], 2),
              ("prototypes", "Prototypes", ["Prototypes and aril studies refined the bowl, muddler and blade forms."],
               [("anar_clay", "Aril exploration in clay"), ("anar_p1", "Foam prototype of bowl and muddler"), ("anar_p2", "Wood prototypes"), ("anar_p3", "Testing a wood prototype by hand")], 2),
@@ -67,9 +66,9 @@ PROJECTS = [
          line="Kids' alarm clock and timer",
          meta=[("Type", "Playful alarm clock with a removable timer"), ("Team", "Landon & Zetta Prendergast"), ("Users", "Kids 6–12")],
          sections=[
-             ("overview", "Overview", ["Helps kids wake up, keep time and build healthy habits around it, without needing a phone."], [], 1),
-             ("research", "Research", ["Many kids can’t keep phones in their rooms at night but still need alarms and timers, and are still learning to tell time. "
-                                       "Today’s clocks are jarring, too bright or too dark, and hard to set. These early school years are when time-management habits take shape, and a clock children can read and set independently gives them ownership of their own routines."], [], 1),
+             ("overview", "Overview", ["Helps kids wake up and keep track of time."], [], 1),
+             ("research", "Research", ["Many kids can’t keep phones in their rooms at night, yet need alarms and timers while they are learning to tell time. "
+                                       "Today’s clocks are jarring, too bright or too dark, and hard to set. These early school years are when time-management habits take shape, and a clock children can read and set independently gives them ownership of their routines."], [], 1),
              ("ideation", "Ideation + form", ["Sketches and form studies converged on a round, bubble-like body."],
               [("bubble_sketch", "Bubble sketches", "wide"), ("bubble_form", "Bubble form exploration", "wide"),
                ("bubble_sketch2", "Bubble clock sketches"), ("bubble_line", "Bubble line drawing")], 2),
@@ -88,8 +87,7 @@ PROJECTS = [
          line="Watercolor bag",
          meta=[("Type", "Watercolor bag that moves with plein air artists"), ("Materials", "Sunforger canvas, elastic, foam")],
          sections=[
-             ("overview", "Overview", ["A watercolor bag that moves with plein air artists, with less setup and cleanup."], [], 1),
-             ("user", "User", ["<strong>Raul Beardsley</strong>, a plein air watercolorist. Pigments and materials get lost in larger bags. Pigment and water collect, creating mold and mildew. Water is hard to store and use in current setups."], [], 1),
+             ("overview", "Overview", ["For <strong>Raul Beardsley</strong>, a plein air watercolorist, pigments and tools get lost in larger bags, leftover pigment and water breed mold and mildew, and water is hard to carry and use."], [], 1),
              ("question", "How might we", ["<span style=\"font-size:24px; line-height:1.3; font-weight:600; letter-spacing:-0.02em\">How might we help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?</span>"], [], 1),
              ("research", "Research", ["A survey of existing watercolor kits, rolls and pouches."],
               [("fern_supplies", "The supplies a plein air kit has to hold"), ("fern_kits", "Existing watercolor kits and pouches")], 1),
@@ -107,8 +105,7 @@ PROJECTS = [
          line="Skincare set",
          meta=[("Type", "Refillable face wash and moisturizer bottles"), ("Tools", "Illustrator, Rhino, KeyShot")],
          sections=[
-             ("overview", "Overview", ["A face wash and moisturizer pair for a style-driven urban creative, who finds today's products masculine, loud and underperforming. "
-                                       "He wants a refillable set that fits a small counter, with a sturdy, premium pump."], [], 1),
+             ("overview", "Overview", ["Designed for a style-driven urban creative who finds today's products masculine, loud and underperforming, and wants a set that fits a small counter with a sturdy, premium pump."], [], 1),
              ("ideation", "Ideation", [],
               [("axio_sketches", "AXIO sketches: bottle pairs that nest, contrast, stand apart or unify, dispensing heads, and five refined concepts", "wide"),
                ("axio_foam2", "Foam sketch models with pumps, testing the hierarchy between the two bottles", "wide")], 1),
@@ -129,10 +126,10 @@ PROJECTS = [
          line="Table light",
          meta=[("Type", "Framed table light with a glowing paper insert"), ("Materials", "Yupo, polystyrene")],
          sections=[
-             ("overview", "Overview", ["A framed table light whose paper insert shapes a soft, graded glow."], [], 1),
+             ("overview", "Overview", ["A soft, graded glow, shaped by the profile of the insert."], [], 1),
              ("inspiration", "Inspiration", ["Geometric, simple, fun. References included Venini glass and Japanese andon lanterns."],
               [("andon_bottles", "Venini Bolle bottles by Tapio Wirkkala"), ("andon_lanterns", "Paper andon lanterns glowing on a wooden table")], 2),
-             ("ideation", "Ideation", ["Sketches explored lantern forms and how a paper insert could shape the light."],
+             ("ideation", "Ideation", ["Sketches explored lantern forms, boxes and frame layouts."],
               [("andon_sketches", "ANDON sketches: concept grids, form and box explorations, frame layouts and the dimensioned frame")], 1),
              ("exploration", "Light studies", ["Paper and card studies tested folds, cut patterns and layers, and were photographed lit to compare the patterns they cast."],
               [("andon_studies", "Light studies: five folding patterns lit from behind, then ten cut-pattern inserts tested in the lamp box")], 1),
