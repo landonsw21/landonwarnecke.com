@@ -126,7 +126,7 @@ def place_render(rgba, at, size):
 
 
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False, tighten=None, gradient=None, edge=None, clock=None):
+             return_light=False, tighten=None, gradient=None, edge=None, clock=None, rim=None):
     """`clock` = (premultiplied colour, coverage) from place_render: `im` is then the clean photo, nothing painted is
     lifted out, and the clock is laid on last. With return_light, also returns the light left at each pixel
     (1 = unshaded), for the reflection to dim by."""
@@ -225,6 +225,19 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         bottom = np.where(obj_alpha >= 0.97, rows, -1).max(0).astype(float)          # its lowest pixel in each column
         h = np.where(bottom[None, :] >= 0, bottom[None, :] - rows, np.inf)
         orig = orig * (1 - amt * wdir * np.exp(-np.clip(h, 0, None) / fo))[..., None]
+    if clock is not None and rim:   # the render's studio rim light on the side away from the window, cut to a dim sliver
+        cov_ = clock[1]
+        inside = cov_ > 0.5
+        dist = ndimage.gaussian_filter(ndimage.distance_transform_edt(inside), 1.0)
+        gy_, gx_ = np.gradient(ndimage.gaussian_filter(cov_, 15))    # a smooth outward direction
+        facing = np.clip(-gx_ / np.maximum(np.hypot(gx_, gy_), 1e-9), 0, 1) ** 1.5   # edges that face right
+        col = orig / np.maximum(cov_, 1e-3)[..., None]
+        teal = np.clip(((col[..., 2] - col[..., 0]) - 25) / 20, 0, 1)                 # on the teal dome only
+        w, sl, amt, slamt = rim["width"], rim["sliver"], rim["amount"], rim["sliver_amount"]
+        t = np.clip((dist - sl) / 3, 0, 1)                                            # the sliver at the edge, then the band
+        band = amt * np.clip((w + 15 - dist) / 15, 0, 1)
+        darken = (slamt * (1 - t) + band * t) * facing * teal * inside
+        orig = orig * (1 - darken)[..., None]
     out = orig + out * (1 - clock[1])[..., None] if clock is not None else out * (1 - o) + orig * o
     result = Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
     return (result, F) if return_light else result
