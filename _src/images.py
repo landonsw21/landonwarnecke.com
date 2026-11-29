@@ -71,7 +71,8 @@ HERO_FIX = {
                   toward=((0.707, -0.707), 0.3, 1.5),           # gathered at its bottom-right (30% of it at the far side),
                   on_object=(0.2, 30)),                         # and on the clock's own underside, fading up 30 px
         table_poly=[(230, 0), (2000, 0), (2000, 510), (1444, 851), (230, 469)],   # the top's front and right edges
-        lamp=dict(box=(1490, 0, 1870, 530), axis_x=1619, axis_z=438, radius=98, disc_h=12, pole_bottom=440)),
+        lamp=dict(box=(1490, 0, 1870, 530), axis_x=1619, axis_z=438, radius=98, disc_h=12, pole_bottom=440,
+                  disc=(1635.9, 402.6, 214.1, 108.9, 14))),   # its base's outline (ellipse fit to the rim) and rim height
       reflect=dict(
         mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),   # the clock render placed in the scene: scale, x, y
         base=(1263, 1488),                                              # columns where the clock's base meets the table

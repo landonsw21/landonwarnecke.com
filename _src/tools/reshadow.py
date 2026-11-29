@@ -140,13 +140,25 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     poly = Image.new("L", (W, H), 0)
     ImageDraw.Draw(poly).polygon([tuple(p) for p in table_poly], fill=255)
     poly = np.asarray(poly) > 127
-    pink = (R_ - G_ > 30) & (R_ > 120) & ~solid
-    lx0, ly0, lx1, ly1 = lamp["box"]
-    inbox = np.zeros_like(pink); inbox[ly0:ly1, lx0:lx1] = True
-    lampm = ndimage.binary_closing(pink & inbox, iterations=2)
-    sage = (G_ >= B_ + 6) & (np.maximum(np.maximum(R_, G_), B_) < 190) & (G_ >= R_ - 8)
-    table = poly & ~lampm & ~obj & (sage | (obj_alpha >= 0.5))   # right at the base its own edge pixels count too
-    table = ndimage.binary_opening(table, iterations=1)
+    if "disc" in lamp:   # the lamp by its shape: its base (the measured ellipse, raised by the rim's height) and pole
+        dcx, dcy, da, db, rimh = lamp["disc"]
+        yy_, xx_ = np.mgrid[0:H, 0:W]
+        lampm = np.zeros((H, W), bool)
+        for up in range(0, int(rimh) + 1, 2):
+            lampm |= ((xx_ - dcx) / da) ** 2 + ((yy_ - (dcy - up)) / db) ** 2 <= 1
+        lampm |= (np.abs(xx_ - lamp["axis_x"]) <= lamp["radius"]) & (yy_ <= lamp["pole_bottom"])
+        lampm = ndimage.binary_dilation(lampm, iterations=1)
+        # the table: the top's outline less the lamp and the clock; the bright wall and books are left out by brightness
+        # alone, so the lamp's pink-tinted reflection and its dark contact line take the shadow like the rest
+        table = poly & ~lampm & ~obj & (np.minimum(np.minimum(R_, G_), B_) < 165)
+    else:
+        pink = (R_ - G_ > 30) & (R_ > 120) & ~solid
+        lx0, ly0, lx1, ly1 = lamp["box"]
+        inbox = np.zeros_like(pink); inbox[ly0:ly1, lx0:lx1] = True
+        lampm = ndimage.binary_closing(pink & inbox, iterations=2)
+        sage = (G_ >= B_ + 6) & (np.maximum(np.maximum(R_, G_), B_) < 190) & (G_ >= R_ - 8)
+        table = poly & ~lampm & ~obj & (sage | (obj_alpha >= 0.5))   # right at the base its own edge pixels count too
+        table = ndimage.binary_opening(table, iterations=1)
     if clock is None:
         a = clean_plate(a, ndimage.binary_erosion(poly, iterations=2) & ~lampm, obj, zone, zone_top, obj)
 
