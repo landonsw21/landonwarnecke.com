@@ -52,6 +52,16 @@ HEROES = {
     "h_fern":   ("Fern/DSC07676.png", (0.42, 0.56, 0.85, 1.5)),   # painting from the open kit (DSC07706 is soft)
     "h_bubble": ("PDFIMG:Bubble/Bubble.pdf:1063", (0.68, 0.25, 0.8, 1.5)),   # the nightstand render, in on the clock (whole dial fits the resting strip)
 }
+# fixes applied to a card's source before it is cropped
+HERO_FIX = {
+    # the clock was composited onto the glossy nightstand, which reflects the books and lamp but not it: add its
+    # reflection (see reflect())
+    "h_bubble": dict(reflect=dict(
+        mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),   # the clock render placed in the scene: scale, x, y
+        base=(1263, 1488),                                              # columns where the clock's base meets the table
+        surface=[(900, 500), (2000, 500), (2000, 510), (1444, 851), (900, 677)],   # the table top (front and right edges)
+        strength=0.3, fade=110, blur=(0.8, 2.5))),
+}
 
 
 def find_in_project(project, name):
@@ -137,10 +147,60 @@ def crop(im, cx, cy, wf, ar):
     return im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch)))
 
 
+def reflect(im, mask, at, base, surface, strength, fade, blur):
+    """A reflection on a glossy surface for an object composited onto it, made like the scene's own (Bubble's
+    nightstand: the books are mirrored there, softly, fading downward). The object's outline comes from the alpha of
+    the render that was placed in the scene (`mask`, at scale and offset `at`). Each column is mirrored about the
+    object's bottom edge, which is where it meets the surface across the `base` columns; beyond them (the ring that
+    overhangs, the far side of the dome) the mirror line stays at the base's end height. The reflection starts at
+    `strength` opacity, fades over `fade` px, blurs from blur[0] to blur[1] px with distance, and stays on the
+    `surface` polygon and off the object itself."""
+    import numpy as np
+    from PIL import ImageDraw, ImageFilter
+    from scipy import ndimage
+    a = np.asarray(im.convert("RGB"), float) / 255
+    H, W = a.shape[:2]
+    s, tx, ty = at
+    r = Image.open(resolve(mask))
+    al = r.split()[3].resize((round(r.width * s), round(r.height * s)), Image.LANCZOS)
+    M = np.zeros((H, W))
+    x0, y0 = round(tx), round(ty)
+    M[y0:y0 + al.height, x0:x0 + al.width] = np.asarray(al, float)[:H - y0, :W - x0] / 255
+    O = np.clip((M - 0.88) / 0.12, 0, 1)                     # the object itself, not the shadow in the render's alpha
+    rows = np.arange(H)[:, None]
+    bottom = np.where(O > 0.5, rows, -1).max(0).astype(float)            # lowest object pixel in each column
+    cols = np.arange(W)
+    line = bottom.copy()
+    line[cols < base[0]] = bottom[base[0]]
+    line[cols > base[1]] = bottom[base[1]]
+    line = ndimage.uniform_filter1d(line, 9)
+    src_y = 2 * line[None, :] - rows                                    # where each pixel below the line mirrors from
+    below = rows > line[None, :]
+    coords = [np.clip(src_y, 0, H - 1), np.broadcast_to(cols, (H, W))]
+    Om = np.where(below, ndimage.map_coordinates(O, coords, order=1), 0)
+    Rm = np.stack([np.where(below, ndimage.map_coordinates(a[..., c] * O, coords, order=1), 0) for c in range(3)], -1)
+    d = np.clip(rows - line[None, :], 0, None)
+    def blurred(sig):
+        return [ndimage.gaussian_filter(Om, sig), np.stack([ndimage.gaussian_filter(Rm[..., c], sig) for c in range(3)], -1)]
+    (o1, r1), (o2, r2) = blurred(blur[0]), blurred(blur[1])
+    t = np.clip(d / fade, 0, 1)
+    Ob = o1 * (1 - t) + o2 * t
+    Rb = r1 * (1 - t[..., None]) + r2 * t[..., None]
+    k = strength * np.exp(-d / fade)
+    keep = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(keep).polygon([tuple(p) for p in surface], fill=255)
+    keep = np.asarray(keep.filter(ImageFilter.GaussianBlur(1)), float) / 255 * (1 - np.clip(O * 2, 0, 1))
+    w = (k * keep)[..., None]
+    out = a * (1 - w * Ob[..., None]) + w * Rb
+    return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8"))
+
+
 def heroes(keys):
     for key in keys or HEROES:
         src, box = HEROES[key]
         c = flat(Image.open(resolve(src)))
+        if "reflect" in HERO_FIX.get(key, {}):
+            c = reflect(c, **HERO_FIX[key]["reflect"])
         if box:
             c = crop(c, *box)
         if c.width > HERO_W:
