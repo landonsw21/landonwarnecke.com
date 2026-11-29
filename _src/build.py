@@ -303,7 +303,7 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 .lw-card-img.is-blur{filter:blur(14px) saturate(.9); transform:scale(1.12)}
 .lw-card::before{content:""; position:absolute; inset:0; z-index:1; background:color-mix(in srgb, #2A1F1E 42%, transparent); transition:opacity .5s}
 /* the title's backing: a fixed band at the bottom (not a share of the height), so an open project's photo isn't darkened */
-.lw-card::after{content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(to top, color-mix(in srgb, #2A1F1E 88%, transparent) 0, color-mix(in srgb, #2A1F1E 62%, transparent) 96px, transparent 220px)}
+.lw-card::after{content:""; position:absolute; left:0; right:0; bottom:0; height:220px; z-index:1; background:linear-gradient(to top, color-mix(in srgb, #2A1F1E 88%, transparent) 0, color-mix(in srgb, #2A1F1E 62%, transparent) 43.6%, transparent 100%); transition:height .5s cubic-bezier(.2,.7,.2,1)}
 .lw-card-body{position:absolute; left:0; right:0; bottom:0; z-index:2; display:flex; flex-direction:row; align-items:baseline; justify-content:flex-start; flex-wrap:nowrap; gap:12px; padding:24px; text-shadow:0 1px 14px color-mix(in srgb, #2A1F1E 45%, transparent)}
 .lw-card-name{flex:none; white-space:nowrap; font-size:30px; line-height:1.05; font-weight:700; letter-spacing:-0.03em; color:#FFFFFF}
 .lw-card-line{min-width:0; font-size:16px; line-height:1.45; color:#FFFFFF; opacity:.92; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -338,13 +338,14 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
  .lw-card{--h:clamp(236px, 36svh, 300px)}
  /* opening a project keeps its title image exactly as it rests (no resize, zoom or pan); the project opens below it */
  .lw-proj.is-open .lw-card, .lw-proj.is-open:hover .lw-card{height:var(--h)}
+ .lw-proj.is-open .lw-card::after{height:128px}   /* open: the title band shrinks to just behind the text, so the photo isn't tinted */
  .lw-card-body{padding:16px; gap:8px}
  .lw-card-name{font-size:24px}
  .lw-card-line{font-size:14px; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2}
  .lw-me, .lw-me .lw-portrait{border-radius:50%}
 }
 @media (prefers-reduced-motion: reduce){
- .lw-card, .lw-card::before, .lw-drawer, .lw-proj.is-open .lw-card, .lw-proj.is-open:hover .lw-card{transition:none}
+ .lw-card, .lw-card::before, .lw-card::after, .lw-drawer, .lw-proj.is-open .lw-card, .lw-proj.is-open:hover .lw-card{transition:none}
 }
 /* --- extras share the project-card hover: shade lifts, pomegranate outline, slight grow.
    Touch screens never hover, so they show the images unshaded. --- */
