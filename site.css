@@ -151,7 +151,8 @@ body{margin:0; background:var(--lw-bg); font-family:var(--lw-font-sans)}
 /* the title's backing: a fixed band at the bottom (not a share of the height), so an open project's photo isn't darkened */
 .lw-card::after{content:""; position:absolute; left:0; right:0; bottom:0; height:220px; z-index:1; background:linear-gradient(to top, color-mix(in srgb, var(--lw-ink) 88%, transparent) 0, color-mix(in srgb, var(--lw-ink) 62%, transparent) 43.6%, transparent 100%); transition:height .5s cubic-bezier(.2,.7,.2,1)}
 .lw-card-body{position:absolute; left:0; right:0; bottom:0; z-index:2; display:flex; flex-direction:row; align-items:baseline; justify-content:flex-start; flex-wrap:nowrap; gap:12px; padding:24px; text-shadow:0 1px 14px color-mix(in srgb, var(--lw-ink) 45%, transparent)}
-.lw-card-name{flex:none; white-space:nowrap; font-size:30px; line-height:1.05; font-weight:700; letter-spacing:-0.03em; color:var(--lw-on-accent)}
+.lw-card-name{flex:none; white-space:nowrap; font-size:30px; line-height:1.05; font-weight:700; letter-spacing:-0.03em; color:var(--lw-on-accent); text-transform:uppercase}
+.lw-chapname{text-transform:uppercase}   /* project names are set in capitals in the title block and the section bar; the text itself stays as written (Anar Kari) */
 .lw-card-line{min-width:0; font-size:16px; line-height:1.45; color:var(--lw-on-accent); opacity:.92; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .lw-card:focus-visible{outline:3px solid var(--lw-accent); outline-offset:3px}
 @media (hover: hover){
