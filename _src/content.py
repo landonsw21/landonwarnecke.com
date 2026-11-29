@@ -69,7 +69,7 @@ PROJECTS = [
          sections=[
              ("overview", "Overview", ["Helps kids wake up, keep time and build healthy habits around it, without needing a phone."], [], 1),
              ("research", "Research", ["Many kids can’t keep phones in their rooms at night but still need alarms and timers, and are still learning to tell time. "
-                                       "Today’s clocks are jarring, too bright or too dark, and hard to set; kids want one that’s calm, easy to set themselves and playful enough to feel like theirs."], [], 1),
+                                       "Today’s clocks are jarring, too bright or too dark, and hard to set. These early school years are when time-management habits take shape, and a clock children can read and set independently gives them ownership of their own routines."], [], 1),
              ("ideation", "Ideation + form", ["Sketches and form studies converged on a round, bubble-like body."],
               [("bubble_sketch", "Bubble sketches", "wide"), ("bubble_form", "Bubble form exploration", "wide"),
                ("bubble_sketch2", "Bubble clock sketches"), ("bubble_line", "Bubble line drawing")], 2),
