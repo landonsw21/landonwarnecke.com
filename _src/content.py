@@ -86,7 +86,7 @@ PROJECTS = [
                 ("bubble_ipad", "Timer sketch: an analog face inside a timer ring, with a question about the interface")],
                [("bubble_legs", "Marker sketch of an alarm clock on legs, with snooze, egg timer, brightness, volume and alarm buttons"),
                 ("bubble_sketch2", "Bubble sketches: front, side profile and an alternate angle, with snooze, alarm and clock-set buttons")],
-               ("bubble_form", "Form studies for the bubble body, with the final form labeled")], 1),
+               ("bubble_form", "Form studies for the bubble body")], 1),
              ("interface", "Interface", ["One turn-and-click ring reaches every screen, keeping physical buttons to a minimum."],
               [("bubble_ui", "Bubble menu and screens: time, date, alarm, volume, brightness and sounds")], 1),
              ("cmf", "CMF", ["Energetic, playful, approachable, whimsical.",
