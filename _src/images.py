@@ -64,17 +64,17 @@ HERO_FIX = {
         strength=0.55,
         tighten=(0.28, 2.5),
         gradient=((1.0, 0.0), 0.6, 1.25),          # the main shadow 0.6x on the clock's left, 1.25x on its right
-        edge=(0.05, 0.16),                         # the main shadow ends in a defined outline                       # shading lighter than 28% falls off faster: a tighter, less soft shadow
-        core=dict(footprint=(1370, 624, 156), amount=0.54, falloff=20,   # dark core: a mask around the base's circular footprint,
+        edge=(0.03, 0.22),                         # the main shadow ends in a defined outline                       # shading lighter than 28% falls off faster: a tighter, less soft shadow
+        core=dict(footprint=(1370, 624, 156), amount=0.43, falloff=20,   # dark core: a mask around the base's circular footprint,
                   toward=((0.707, -0.707), 0.3, 1.5),           # gathered at its bottom-right (30% of it at the far side),
-                  on_object=(0.2, 25)),                         # and on the clock's own lower surface, fading up 25 px
+                  on_object=(0.4, 30)),                         # and on the clock's own underside, fading up 30 px
         table_poly=[(230, 0), (2000, 0), (2000, 510), (1444, 851), (230, 469)],   # the top's front and right edges
         lamp=dict(box=(1490, 0, 1870, 530), axis_x=1619, axis_z=438, radius=98, disc_h=12, pole_bottom=440)),
       reflect=dict(
         mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),   # the clock render placed in the scene: scale, x, y
         base=(1263, 1488),                                              # columns where the clock's base meets the table
         surface=[(900, 500), (2000, 500), (2000, 510), (1444, 851), (900, 677)],   # the table top (front and right edges)
-        strength=0.3, fade=110, blur=(0.8, 2.5),
+        strength=0.3, fade=110, blur=(0.8, 5.0),
         shaded=1.0)),                     # the reflection dims with the shadow, by the same factor as the table
 }
 
