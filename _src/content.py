@@ -46,9 +46,7 @@ PROJECTS = [
          line="Pomegranate toolset",
          meta=[("Type", "Wood and aluminum kitchen tools"), ("Team", "Dhwani & Landon")],
          sections=[
-             ("objective", "Objective", ["A wood and aluminum toolset that honors the careful ritual of preparing pomegranates.",
-                                         "<strong>Problem space:</strong> pomegranates can be difficult to prepare with current tools while still respecting the fruit.",
-                                         "<strong>Objective:</strong> create a set of tools designed to enhance the pomegranate preparation experience, using wood and aluminum sheet metal."], [], 1),
+             ("overview", "Overview", ["A toolset that makes preparing pomegranates easier while honoring the careful ritual around the fruit."], [], 1),
              ("research", "Research", ["Cultural understanding came from interviews about users, dishes and the ritual around the fruit. We tested current products, including mortar and pestle and hammering or shaking, and studied blade length and shape, bowl size and pestle shape."],
               [("anar_cultural", "Cultural understanding: dishes, interviews and the ritual around the fruit"),
                ("anar_testing", "Current products and testing: pressing, tapping, mortar and pestle, straining")], 1),
@@ -69,11 +67,9 @@ PROJECTS = [
          line="Kids' alarm clock and timer",
          meta=[("Type", "Playful alarm clock with a removable timer"), ("Team", "Landon & Zetta Prendergast"), ("Users", "Kids 6–12")],
          sections=[
-             ("overview", "Overview", ["A playful alarm clock and removable timer that helps kids build healthy habits around time."], [], 1),
-             ("research", "Research", ["<strong>Pain points:</strong> reliance on phones many are trying to get away from; annoying or jarring sounds; screens too bright or too dark; complicated interfaces that make alarms hard to set.",
-                                       "From interviews: “I’m not allowed to keep my phone or other tech in my room at night.”"], [], 1),
-             ("user", "Target user", ["Kids and students ages 6 to 12. They need a non-disruptive device for sleep and studying, value autonomy and customization, and like playful forms that reflect their personality."], [], 1),
-             ("insights", "Insights", ["Many kids don’t have phones but still need alarms and timers. Healthy time-management habits matter at this age, and kids are still learning to tell time. The clock should promote healthy habits around time while helping with daily routines."], [], 1),
+             ("overview", "Overview", ["Helps kids wake up, keep time and build healthy habits around it, without needing a phone."], [], 1),
+             ("research", "Research", ["Many kids can’t keep phones in their rooms at night but still need alarms and timers, and are still learning to tell time. "
+                                       "Today’s clocks are jarring, too bright or too dark, and hard to set; kids want one that’s calm, easy to set themselves and playful enough to feel like theirs."], [], 1),
              ("ideation", "Ideation + form", ["Sketches and form studies converged on a round, bubble-like body."],
               [("bubble_sketch", "Bubble sketches", "wide"), ("bubble_form", "Bubble form exploration", "wide"),
                ("bubble_sketch2", "Bubble clock sketches"), ("bubble_line", "Bubble line drawing")], 2),
