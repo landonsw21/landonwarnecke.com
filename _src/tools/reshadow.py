@@ -156,14 +156,25 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     ws = wt + wl                                # where the table meets the lamp, each pixel takes both, weighted
     F = 1 + ((Ft - 1) * wt + (Fl - 1) * wl) / np.maximum(ws, 1e-3) * np.clip(ws * 2, 0, 1)
     out = a * F[..., None]
+    wdir = np.ones((H, W))
     if core:
         (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
         r = np.hypot(xx - fx, (fy - yy) / s)                        # distance on the table from the footprint's centre
-        cf = 1 - core["amount"] * np.exp(-np.clip(r - fr, 0, None) / core["falloff"])
+        if core.get("toward"):   # (direction on the table, weakest share, power): the core gathers on that side
+            (tx, tz), wmin, pw = core["toward"]
+            u = ((xx - fx) * tx + (fy - yy) / s * tz) / np.maximum(r, 1) / np.hypot(tx, tz)
+            wdir = wmin + (1 - wmin) * ((1 + u) / 2) ** pw
+        cf = 1 - core["amount"] * wdir * np.exp(-np.clip(r - fr, 0, None) / core["falloff"])
         out *= cf[..., None]
         F = F * cf
     orig = np.asarray(im.convert("RGB"), float)
     o = np.clip((obj_alpha - 0.94) / 0.06, 0, 1)[..., None]
+    if core and core.get("on_object"):   # (amount, falloff px): the clock's own lower surface darkens toward the table
+        amt, fo = core["on_object"]
+        rows = np.arange(H)[:, None]
+        bottom = np.where(obj_alpha >= 0.97, rows, -1).max(0).astype(float)          # its lowest pixel in each column
+        h = np.where(bottom[None, :] >= 0, bottom[None, :] - rows, np.inf)
+        orig = orig * (1 - amt * wdir * np.exp(-np.clip(h, 0, None) / fo))[..., None]
     out = out * (1 - o) + orig * o
     result = Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
     return (result, F) if return_light else result
