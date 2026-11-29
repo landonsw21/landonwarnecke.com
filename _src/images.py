@@ -54,9 +54,17 @@ HEROES = {
 }
 # fixes applied to a card's source before it is cropped
 HERO_FIX = {
-    # the clock was composited onto the glossy nightstand, which reflects the books and lamp but not it: add its
-    # reflection (see reflect())
-    "h_bubble": dict(reflect=dict(
+    # the clock was composited onto the glossy nightstand with a painted shadow and no reflection: its shadow is
+    # recomputed for the room's light (tools/reshadow.py), then its reflection is added (see reflect())
+    "h_bubble": dict(shadow=dict(
+        mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),
+        camera=(0.51, 624.0),                      # sin of the camera's angle down (the lamp base's ellipse), image row of the clock's floor point
+        sphere=(1369.4, 0.0, 142.0, 211.4),        # the clock as a sphere: x, depth, height of its centre, radius (px)
+        light=(0.78, (26.0, 32.0, 40.0), 0.5),     # ambient share; window lobe elevation, azimuth left of the camera, spread (deg); bounce from below
+        strength=0.55,
+        table_poly=[(230, 0), (2000, 0), (2000, 510), (1444, 851), (230, 469)],   # the top's front and right edges
+        lamp=dict(box=(1490, 0, 1870, 530), axis_x=1619, axis_z=438, radius=98, disc_h=12, pole_bottom=440)),
+      reflect=dict(
         mask="PDFIMG:Bubble/Bubble.pdf:8", at=(0.6223, 773.6, 137.0),   # the clock render placed in the scene: scale, x, y
         base=(1263, 1488),                                              # columns where the clock's base meets the table
         surface=[(900, 500), (2000, 500), (2000, 510), (1444, 851), (900, 677)],   # the table top (front and right edges)
@@ -160,13 +168,8 @@ def reflect(im, mask, at, base, surface, strength, fade, blur):
     from scipy import ndimage
     a = np.asarray(im.convert("RGB"), float) / 255
     H, W = a.shape[:2]
-    s, tx, ty = at
-    r = Image.open(resolve(mask))
-    al = r.split()[3].resize((round(r.width * s), round(r.height * s)), Image.LANCZOS)
-    M = np.zeros((H, W))
-    x0, y0 = round(tx), round(ty)
-    M[y0:y0 + al.height, x0:x0 + al.width] = np.asarray(al, float)[:H - y0, :W - x0] / 255
-    O = np.clip((M - 0.88) / 0.12, 0, 1)                     # the object itself, not the shadow in the render's alpha
+    M = placed_alpha(mask, at, (W, H))
+    O = np.clip((M - 0.94) / 0.06, 0, 1)                     # the object itself (its render's own shadow stays under 0.94)
     rows = np.arange(H)[:, None]
     bottom = np.where(O > 0.5, rows, -1).max(0).astype(float)            # lowest object pixel in each column
     cols = np.arange(W)
@@ -195,10 +198,28 @@ def reflect(im, mask, at, base, surface, strength, fade, blur):
     return Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8"))
 
 
+def placed_alpha(mask, at, size):
+    """The alpha of a render as it was placed in a scene (scale and offset `at`), at the scene's size."""
+    import numpy as np
+    W, H = size
+    s, tx, ty = at
+    r = Image.open(resolve(mask))
+    al = r.split()[3].resize((round(r.width * s), round(r.height * s)), Image.LANCZOS)
+    M = np.zeros((H, W))
+    x0, y0 = round(tx), round(ty)
+    M[y0:y0 + al.height, x0:x0 + al.width] = np.asarray(al, float)[:H - y0, :W - x0] / 255
+    return M
+
+
 def heroes(keys):
     for key in keys or HEROES:
         src, box = HEROES[key]
         c = flat(Image.open(resolve(src)))
+        if "shadow" in HERO_FIX.get(key, {}):
+            sys.path.insert(0, os.path.join(HERE, "tools"))
+            from reshadow import reshadow
+            sh = dict(HERO_FIX[key]["shadow"])
+            c = reshadow(c, placed_alpha(sh.pop("mask"), sh.pop("at"), c.size), **sh)
         if "reflect" in HERO_FIX.get(key, {}):
             c = reflect(c, **HERO_FIX[key]["reflect"])
         if box:
