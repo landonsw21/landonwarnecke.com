@@ -31,7 +31,7 @@ PROJECTS = [
          line="Desktop AC unit",
          meta=[("Type", "Small, quiet air conditioner for home offices"), ("Tools", "Rhino, KeyShot")],
          sections=[
-             ("overview", "Overview", ["A desktop air conditioner for remote and hybrid workers that keeps cool air within arm’s reach without getting in the way of their work."], [], 1),
+             ("overview", "Overview", ["A desktop air conditioner for remote and hybrid workers, small enough to stay out of the way and close enough to adjust without getting up."], [], 1),
              ("research", "Research + product teardown", ["Current desk fans and portable AC units are bulky, take up desk space, need ice or vibrate while you work. Users care how it looks but put ease of use and fit with the workspace first."],
               [("moai_teardown", "Component teardown of an existing desktop cooling unit: housings, grilles, fan, filter, tank and circuit board")], "side"),
              ("ideation", "Ideation", ["Directions included a desk clip-on, a windowsill unit, surround cooling, a desktop unit and multidirectional airflow."],
