@@ -91,9 +91,45 @@ def clean_plate(a, table, obj, zone, top, keep):
     return a / F
 
 
+def place_render(rgba, at, size):
+    """The clock render placed in the scene (scale and offset `at`), split from the studio shadow in its alpha.
+    Returns the clock's colour premultiplied by its coverage, and its coverage (0-1). The render's alpha is coverage
+    plus a light shadow layer around it; near the clock that layer's alpha and colour are read from the pixels
+    around (normalized blur over shadow-only pixels) and taken out, so the clock's edges stay clean on a new table."""
+    W, H = size
+    s, tx, ty = at
+    r = rgba.convert("RGBA")
+    a = np.asarray(r, float) / 255
+    for th in (0, 0.5):   # dust specks in the render's alpha go: small islands, and small solid bits apart from the clock
+        lab, n = ndimage.label(a[..., 3] > th)
+        if n > 1:
+            sizes = ndimage.sum(np.ones(lab.shape), lab, range(1, n + 1))
+            a[np.isin(lab, [i + 1 for i, z in enumerate(sizes) if z < 500])] = 0
+    pm = np.concatenate([a[..., :3] * a[..., 3:], a[..., 3:]], -1)           # resize premultiplied, so edges don't fringe
+    w, h = round(r.width * s), round(r.height * s)
+    pm = np.stack([np.asarray(Image.fromarray(pm[..., i].astype("float32"), "F").resize((w, h), Image.LANCZOS), float)
+                   for i in range(4)], -1)
+    P, A = np.zeros((H, W, 3)), np.zeros((H, W))
+    x0, y0 = round(tx), round(ty)
+    hh, ww = min(h, H - y0), min(w, W - x0)
+    P[y0:y0 + hh, x0:x0 + ww] = pm[:hh, :ww, :3]
+    A[y0:y0 + hh, x0:x0 + ww] = np.clip(pm[:hh, :ww, 3], 0, 1)
+    bg = (A < 0.88) & (A > 0.002)                                             # shadow layer only
+    g = lambda x: ndimage.gaussian_filter(x, (4, 4) + (0,) * (x.ndim - 2))   # within each colour channel
+    wb = g(bg.astype(float))
+    sa = np.clip(g(A * bg) / np.maximum(wb, 1e-6), 0, 0.97)                   # the shadow layer's alpha, carried under the clock
+    sc = g(P * bg[..., None]) / np.maximum(g(A * bg), 1e-6)[..., None]        # its straight colour
+    cov = np.where(A >= 0.995, 1.0, np.clip((A - sa) / (1 - sa), 0, 1))
+    cov[wb < 1e-4] = (A >= 0.5)[wb < 1e-4]
+    clock = np.clip(P - ((1 - cov) * sa)[..., None] * sc, 0, None)
+    return clock * 255, cov
+
+
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False, tighten=None, gradient=None, edge=None):
-    """With return_light, also returns the light left at each pixel (1 = unshaded), for the reflection to dim by."""
+             return_light=False, tighten=None, gradient=None, edge=None, clock=None):
+    """`clock` = (premultiplied colour, coverage) from place_render: `im` is then the clean photo, nothing painted is
+    lifted out, and the clock is laid on last. With return_light, also returns the light left at each pixel
+    (1 = unshaded), for the reflection to dim by."""
     a = np.asarray(im.convert("RGB"), float)
     H, W = a.shape[:2]
     s, v0 = camera
@@ -111,7 +147,8 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     sage = (G_ >= B_ + 6) & (np.maximum(np.maximum(R_, G_), B_) < 190) & (G_ >= R_ - 8)
     table = poly & ~lampm & ~obj & (sage | (obj_alpha >= 0.5))   # right at the base its own edge pixels count too
     table = ndimage.binary_opening(table, iterations=1)
-    a = clean_plate(a, ndimage.binary_erosion(poly, iterations=2) & ~lampm, obj, zone, zone_top, obj)
+    if clock is None:
+        a = clean_plate(a, ndimage.binary_erosion(poly, iterations=2) & ~lampm, obj, zone, zone_top, obj)
 
     D = directions()
     L = radiance(D, *light)
@@ -180,7 +217,7 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         cf = 1 - core["amount"] * wdir * np.exp(-np.clip(r - fr, 0, None) / core["falloff"])
         out *= cf[..., None]
         F = F * cf
-    orig = np.asarray(im.convert("RGB"), float)
+    orig = clock[0] if clock is not None else np.asarray(im.convert("RGB"), float)
     o = np.clip((obj_alpha - 0.94) / 0.06, 0, 1)[..., None]
     if core and core.get("on_object"):   # (amount, falloff px): the clock's own lower surface darkens toward the table
         amt, fo = core["on_object"]
@@ -188,6 +225,6 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         bottom = np.where(obj_alpha >= 0.97, rows, -1).max(0).astype(float)          # its lowest pixel in each column
         h = np.where(bottom[None, :] >= 0, bottom[None, :] - rows, np.inf)
         orig = orig * (1 - amt * wdir * np.exp(-np.clip(h, 0, None) / fo))[..., None]
-    out = out * (1 - o) + orig * o
+    out = orig + out * (1 - clock[1])[..., None] if clock is not None else out * (1 - o) + orig * o
     result = Image.fromarray(np.clip(out, 0, 255).round().astype("uint8"))
     return (result, F) if return_light else result
