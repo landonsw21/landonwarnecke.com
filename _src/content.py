@@ -104,7 +104,7 @@ PROJECTS = [
          line="Watercolor bag",
          meta=[("Type", "Plein air watercolor bag"), ("Materials", "Sunforger canvas, elastic, foam")],
          sections=[
-             ("overview", "Overview", ["A watercolor bag for on-the-go painters like <strong>Raul Beardsley</strong>, who loses pigments and tools in larger bags, fights mold and mildew where pigment and water collect, and finds water awkward to carry and use."], [], 1),
+             ("overview", "Overview", ["A watercolor bag for on-the-go painters like <strong>Raul Beardsley</strong>. Bigger bags bury pigments and tools, damp pockets grow mold, and water is awkward to carry and use."], [], 1),
              ("question", "How might we", ["<span style=\"font-size:24px; line-height:1.3; font-weight:600; letter-spacing:-0.02em\">How might we help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?</span>"], [], 1),
              ("research", "Research", ["Existing kits, rolls and pouches, and everything a plein air kit has to carry."],
               [([("fern_kit_pink", "A zip case with brush pockets"), ("fern_kit_roll", "A waxed canvas brush roll"), ("fern_kit_tin", "A tin palette of half pans")], "row"),
