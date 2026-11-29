@@ -92,7 +92,7 @@ def clean_plate(a, table, obj, zone, top, keep):
 
 
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False, tighten=None, gradient=None):
+             return_light=False, tighten=None, gradient=None, edge=None):
     """With return_light, also returns the light left at each pixel (1 = unshaded), for the reflection to dim by."""
     a = np.asarray(im.convert("RGB"), float)
     H, W = a.shape[:2]
@@ -163,6 +163,12 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
         rr = np.hypot(xx - fx, (fy - yy) / s)
         u = ((xx - fx) * gx + (fy - yy) / s * gz) / np.maximum(rr, 1) / np.hypot(gx, gz)
         F = 1 - (1 - F) * (g0 + (g1 - g0) * (1 + u) / 2)
+        out = a * F[..., None]
+    if edge:   # (lo, hi): darkening between lo and hi is remapped along a smoothstep, so the main shadow ends in a
+        lo, hi = edge     # defined outline instead of a long fade; darker parts stay as they are
+        Dk = 1 - F
+        t = np.clip((Dk - lo) / (hi - lo), 0, 1)
+        F = 1 - np.where(Dk < hi, hi * t * t * (3 - 2 * t), Dk)
         out = a * F[..., None]
     if core:
         (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
