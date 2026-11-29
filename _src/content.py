@@ -10,7 +10,7 @@ PROJECTS = [
          line="Napkin holder",
          meta=[("Type", "Sheet-metal napkin holder for restaurants")],
          sections=[
-             ("overview", "Overview", ["A napkin holder made from one folded sheet of metal. [TO WRITE: the brief or constraint, and who it is for.]"],
+             ("overview", "Overview", ["One piece of metal, folded rather than fastened, so there are no screws or rivets to see. [TO WRITE: the brief or constraint, and who it is for.]"],
               [], 1),
              ("ideation", "Ideation", ["Thumbnail sheets explored directions from one-piece bent and box forms to spines, drapes and interlocking frames. "
                                        "Five concepts were then refined, each as a sketch and a paper sketch model: Pen & Paper, Stilt, Plat, Nook and Slab."],
@@ -85,7 +85,7 @@ PROJECTS = [
     dict(id="fern", num="05", name="Fern", kind="PLEIN AIR WATERCOLOR BAG", hero="h_fern",
          alt="Fern watercolor bag open with brushes and paints",
          line="Watercolor bag",
-         meta=[("Type", "Watercolor bag that moves with plein air artists"), ("Materials", "Sunforger canvas, elastic, foam")],
+         meta=[("Type", "Plein air watercolor bag"), ("Materials", "Sunforger canvas, elastic, foam")],
          sections=[
              ("overview", "Overview", ["For <strong>Raul Beardsley</strong>, a plein air watercolorist, pigments and tools get lost in larger bags, leftover pigment and water breed mold and mildew, and water is hard to carry and use."], [], 1),
              ("question", "How might we", ["<span style=\"font-size:24px; line-height:1.3; font-weight:600; letter-spacing:-0.02em\">How might we help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?</span>"], [], 1),
