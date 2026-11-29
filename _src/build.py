@@ -93,6 +93,10 @@ for i, p in enumerate(PROJECTS):
             # shared height, each as wide as its shape needs (a portrait beside a landscape takes about a third)
             def one(it):
                 if isinstance(it, list):
+                    if any(len(x) > 2 for x in it):   # a row of numbered steps: each image with "1 Scoring" etc. under it
+                        return '<div class="lw-jrow is-steps">' + "".join(
+                            f'<figure style="flex:{META[x[0]]["w"] / META[x[0]]["h"]:.4f} 1 0">{img(x[0], x[1], extra=f" data-lb=\"{pid}\"")}'
+                            f'<figcaption><b>{n}</b>{e(x[2])}</figcaption></figure>' for n, x in enumerate(it, 1)) + "</div>"
                     return '<div class="lw-jrow">' + "".join(img(k, a, extra=f' style="flex:{META[k]["w"] / META[k]["h"]:.4f} 1 0" data-lb="{pid}"') for k, a in it) + "</div>"
                 k, a, *w = it
                 return img(k, a, f"is-{w[0]}" if w else "", extra=f' data-lb="{pid}"')
@@ -290,6 +294,16 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 .lw-palette{display:flex; flex-wrap:wrap; gap:16px 32px; padding-top:4px}
 .lw-sec-body p:has(> .lw-palette){max-width:none}
 /* text beside its image (a section's columns given as "side"): text 3/5, image 2/5; phones stack them */
+/* numbered steps under a row of images (Anar Kari's final): the number in ink, the step in the muted text colour;
+   phones show them two by two */
+.lw-jrow figure{margin:0; display:flex; flex-direction:column; gap:8px; min-width:0}
+.lw-jrow figure img{width:100%}
+.lw-jrow figcaption{font-size:14px; line-height:1.3; color:#6A5F58}
+.lw-jrow figcaption b{margin-right:8px; color:#2A1F1E; font-weight:700}
+@media (max-width: 860px){
+ .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
+ .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
+}
 .lw-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start}
 .lw-split-text{display:flex; flex-direction:column; gap:16px; min-width:0}
 @media (max-width: 860px){ .lw-split{grid-template-columns:minmax(0,1fr); gap:16px} }   /* the swatches take the full width, so three fit on one line */

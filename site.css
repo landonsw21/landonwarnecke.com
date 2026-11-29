@@ -129,6 +129,16 @@ body{margin:0; background:var(--lw-bg); font-family:var(--lw-font-sans)}
 .lw-palette{display:flex; flex-wrap:wrap; gap:16px 32px; padding-top:4px}
 .lw-sec-body p:has(> .lw-palette){max-width:none}
 /* text beside its image (a section's columns given as "side"): text 3/5, image 2/5; phones stack them */
+/* numbered steps under a row of images (Anar Kari's final): the number in ink, the step in the muted text colour;
+   phones show them two by two */
+.lw-jrow figure{margin:0; display:flex; flex-direction:column; gap:8px; min-width:0}
+.lw-jrow figure img{width:100%}
+.lw-jrow figcaption{font-size:14px; line-height:1.3; color:var(--lw-muted)}
+.lw-jrow figcaption b{margin-right:8px; color:var(--lw-ink); font-weight:700}
+@media (max-width: 860px){
+ .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
+ .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
+}
 .lw-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start}
 .lw-split-text{display:flex; flex-direction:column; gap:16px; min-width:0}
 @media (max-width: 860px){ .lw-split{grid-template-columns:minmax(0,1fr); gap:16px} }   /* the swatches take the full width, so three fit on one line */
