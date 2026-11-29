@@ -80,7 +80,8 @@ for i, p in enumerate(PROJECTS):
     media = img(p["hero"], p["alt"], "lw-card-img" + (" is-blur" if p.get("soon") else ""), lazy=i > 2)
     hm = META.get(p["hero"], {"w": 2, "h": 1})
     ar = 2.0 if p.get("soon") else hm["w"] / hm["h"]   # clicked card = the whole image at its own shape
-    chaps = "".join(f'<a class="lw-chap" href="#{pid}-{s[0]}" data-chap="{pid}-{s[0]}">{e(s[1])}</a>' for s in p["sections"])
+    # a section with an empty title has no heading and no tab (the How might we line, bolded in its own text)
+    chaps = "".join(f'<a class="lw-chap" href="#{pid}-{s[0]}" data-chap="{pid}-{s[0]}">{e(s[1])}</a>' for s in p["sections"] if s[1])
     meta = "".join(f'<div><dt class="lw-mono">{e(k.upper())}</dt><dd>{e(clean(v))}</dd></div>' for k, v in p["meta"] if clean(v))
     secs = ""
     for j, (slug, title, paras, imgs, cols) in enumerate(p["sections"]):
@@ -110,8 +111,8 @@ for i, p in enumerate(PROJECTS):
             pics = f'<div class="{cls}">' + "".join(one(it) for it in imgs) + "</div>"
         # "side" in place of a column count puts the text and its image in one row: text left, image right
         body = f'<div class="lw-split"><div class="lw-split-text">{text}</div>{pics}</div>' if cols == "side" else text + pics
-        secs += (f'<section id="{cid}" class="lw-sec" data-chapter="{cid}"><h3>{e(title)}</h3>'
-                 f'<div class="lw-sec-body">{body}</div></section>')
+        head = f' data-chapter="{cid}"><h3>{e(title)}</h3>' if title else '>'
+        secs += f'<section id="{cid}" class="lw-sec"{head}<div class="lw-sec-body">{body}</div></section>'
     cards.append(
         f'<article id="p-{pid}" class="lw-proj" data-project="{pid}"><div class="lw-unit">'
         f'<button class="lw-card" type="button" aria-expanded="false" aria-controls="d-{pid}" data-toggle="{pid}" style="--fy:{focus};--ar:{ar:.4f}">{media}'

@@ -105,7 +105,7 @@ PROJECTS = [
          meta=[("Type", "Plein air watercolor bag"), ("Materials", "Sunforger canvas, elastic, foam")],
          sections=[
              ("overview", "Overview", ["A watercolor bag for on-the-go painters like <strong>Raul Beardsley</strong>. Bigger bags bury pigments and tools, damp pockets grow mold, and water is awkward to carry and use."], [], 1),
-             ("question", "How might we", ["How might we help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?"], [], 1),
+             ("question", "", ["<strong>How might we</strong> help plein air watercolor artists transition between environments, while minimizing friction from setup and cleanup?"], [], 1),
              ("research", "Research", ["Existing kits, rolls and pouches, and everything a plein air kit has to carry."],
               [([("fern_kit_pink", "A zip case with brush pockets"), ("fern_kit_roll", "A waxed canvas brush roll"), ("fern_kit_tin", "A tin palette of half pans")], "row"),
                ("fern_supplies", "The supplies a plein air kit has to hold: brushes, pens, a ruler, a water brush, tubes, an Altoids tin palette, a sketchbook, a sponge and a rag")], 1),
@@ -172,7 +172,7 @@ PROJECTS = [
              ("insights", "Insights", ["<strong>Too much falls on the keeper.</strong> The right numbers depend on the animal, checking takes several tools and a reading only says so much.",
                                        "<strong>Climate goes wrong quietly.</strong> One number hides the gradient, humidity swings with every misting, light serves different functions, and the three pull against each other."],
               [], 1),
-             ("question", "How might we", ["How might we help first-time keepers take better care of their animals in an easy to set up and maintain habitat?"], [], 1),
+             ("question", "", ["<strong>How might we</strong> help first-time keepers take better care of their animals in an easy to set up and maintain habitat?"], [], 1),
              ("principles", "Principles", ["<strong>Lead with the answer:</strong> right or not, at a glance, with numbers on request. <strong>System knowledge:</strong> the product knows each animal’s targets. <strong>Measure each zone:</strong> warm side, cool side, basking spot. <strong>One thing to set up:</strong> one consolidated point of information."],
               [("viv_mood1", "Vivarium moodboard: planted greenhouse"), ("viv_mood2", "Vivarium moodboard: dark materials")], 2),
              ("next", "Coming soon", ["The final design is in progress. [TO WRITE: expected date or what to look for.]"], [], 1),
