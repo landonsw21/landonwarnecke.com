@@ -17,7 +17,7 @@ usage (from the repo root):
         ends (left side), and per label its text, side, line height y and the point "at" on the part (optional "x" moves
         that label's text), all in output pixels; a label without "at" is a plain caption centred on its x, y; an
         optional "box" crops the source first (fractions, as in add --box)
-  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3]
+  python3 _src/images.py add KEY SOURCE [--width 1800] [--rotate 90] [--flip] [--box X0 Y0 X1 Y1] [--paper] [--ink 3] [--gray]
         SOURCE: a path, "PROJECT/file name.jpg" (searched inside that ID copy project folder),
                 "PDF:PROJECT/deck.pdf:PAGE", "PDFIMG:PROJECT/deck.pdf:OBJ" (an image embedded in a PDF, at its
                 own resolution; find OBJ with python3 _src/pdfimg.py deck.pdf OUTDIR), or a .HEIC file.
@@ -169,7 +169,7 @@ def boxed(im, box):
     return out
 
 
-def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0):
+def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0, gray=False):
     im = flat(Image.open(resolve(src)))
     if paper:
         im = paper_white(im)
@@ -183,6 +183,8 @@ def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0
         im = boxed(im, box)
     if im.width > width:
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    if gray:   # black and white, as Landon shows foam sketch models next to colour photos (Anar Kari's ideation)
+        im = im.convert("L").convert("RGB")
     if ink:   # thicken hairline drawings (min filter of `ink` output pixels) so they don't fade when shown small
         from PIL import ImageFilter
         im = im.filter(ImageFilter.MinFilter(ink))
@@ -430,8 +432,8 @@ if __name__ == "__main__":
                 opts[a] = float(next(it)) if a == "--rotate" else int(next(it))
             elif a == "--box":
                 box = [float(next(it)) for _ in range(4)]
-            elif a not in ("--flip", "--paper"):
+            elif a not in ("--flip", "--paper", "--gray"):
                 pos.append(a)
         if len(pos) != 2:
             sys.exit(__doc__)
-        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"])
+        add(pos[0], pos[1], opts["--width"], opts["--rotate"], flip="--flip" in args, box=box, paper="--paper" in args, ink=opts["--ink"], gray="--gray" in args)

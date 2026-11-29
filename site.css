@@ -138,6 +138,7 @@ body{margin:0; background:var(--lw-bg); font-family:var(--lw-font-sans)}
 @media (max-width: 860px){
  .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
  .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
+ .lw-jrow.is-steps figure:last-child:nth-child(odd){flex-basis:100% !important}   /* an odd one out spans the row */
 }
 .lw-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start}
 .lw-split-text{display:flex; flex-direction:column; gap:16px; min-width:0}

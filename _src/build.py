@@ -93,10 +93,13 @@ for i, p in enumerate(PROJECTS):
             # shared height, each as wide as its shape needs (a portrait beside a landscape takes about a third)
             def one(it):
                 if isinstance(it, list):
-                    if any(len(x) > 2 for x in it):   # a row of numbered steps: each image with "1 Scoring" etc. under it
+                    if any(len(x) > 2 for x in it):   # a captioned row: each image with its caption under it; a caption that
+                        def cap(c):                   # starts with a number ("1 Scoring") shows the number in ink, as a step
+                            m = re.match(r"(\d+)\s+(.*)", c)
+                            return f"<b>{m.group(1)}</b>{e(m.group(2))}" if m else e(c)
                         return '<div class="lw-jrow is-steps">' + "".join(
                             f'<figure style="flex:{META[x[0]]["w"] / META[x[0]]["h"]:.4f} 1 0">{img(x[0], x[1], extra=f" data-lb=\"{pid}\"")}'
-                            f'<figcaption><b>{n}</b>{e(x[2])}</figcaption></figure>' for n, x in enumerate(it, 1)) + "</div>"
+                            f'<figcaption>{cap(x[2])}</figcaption></figure>' for x in it) + "</div>"
                     return '<div class="lw-jrow">' + "".join(img(k, a, extra=f' style="flex:{META[k]["w"] / META[k]["h"]:.4f} 1 0" data-lb="{pid}"') for k, a in it) + "</div>"
                 k, a, *w = it
                 return img(k, a, f"is-{w[0]}" if w else "", extra=f' data-lb="{pid}"')
@@ -303,6 +306,7 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 @media (max-width: 860px){
  .lw-jrow.is-steps{flex-direction:row; flex-wrap:wrap; gap:16px 12px}
  .lw-jrow.is-steps figure{flex:0 0 calc(50% - 6px) !important}
+ .lw-jrow.is-steps figure:last-child:nth-child(odd){flex-basis:100% !important}   /* an odd one out spans the row */
 }
 .lw-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start}
 .lw-split-text{display:flex; flex-direction:column; gap:16px; min-width:0}
