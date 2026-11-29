@@ -1,5 +1,6 @@
 """Clean up a flat-lay photo: even out the light across the table, then replace the table with one clean colour,
-keeping the soft shadows right around the objects and dropping scuffs, specks and loose threads lying on it.
+keeping the soft shadows right around the objects and dropping scuffs, specks and loose threads lying on it. There is
+no hard cut: a narrow band of the photo hugging each object is kept, so its real edge stays as photographed.
 
     python3 _src/tools/flatlay.py SRC OUT [--rotate DEG] [--bg R,G,B] [--keep X0,Y0,X1,Y1 ...] [--mask MASK.png]
 
@@ -33,7 +34,7 @@ def _up(v, size):
     return np.stack([_up(v[..., c], size) for c in range(v.shape[2])], -1)
 
 
-def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, edge=4, depth=8, reach=120, shade=(0.72, 1.0), lift=0.7, knee=0.8):
+def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.7, knee=0.8):
     im = im.convert("RGB")
     W, H = im.size
     rgb = np.asarray(im).astype(np.float32) / 255
@@ -59,33 +60,28 @@ def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.
     table = (~ndi.binary_dilation(obj | kept, disk(10))).astype(np.float32)
     light = np.maximum(_blur_known(small, table, 50), 0.05)
     target = np.array(bg, np.float32) / 255
-    # the objects take only part of the correction (`lift`), so the shaded side brightens without blowing out, and a
-    # soft shoulder above `knee` keeps the canvas's lightest folds from clipping to white
-    gain = _up((target / light) ** lift, (W, H))
-    x = rgb * gain
-    even = np.where(x > knee, knee + (1 - knee) * np.tanh((x - knee) / (1 - knee)), x)
-    # the table's shading near the objects (their soft shadows), without threads and specks: a median of the evened
-    # table, faded out to the clean colour away from the objects
+    # the table's shading near the objects (their soft shadows), without threads and specks: the evened table blurred
+    # from table pixels only, faded out to the clean colour away from the objects
     flat_small = np.clip(small * (target / light), 0, 1)
-    rel = (flat_small / target).mean(-1)
-    rel = ndi.median_filter(rel, size=7)
+    rel = (flat_small / target).mean(-1, keepdims=True)
+    rel = _blur_known(rel, (~ndi.binary_dilation(obj | kept, disk(1))).astype(np.float32), 3)[..., 0]
     rel = np.clip(rel, *shade)
     dist = ndi.distance_transform_edt(~(obj | kept))
     fade = np.clip(1 - dist / (reach / s), 0, 1) ** 1.5
-    shadow = 1 - (1 - rel) * fade
-    shadow = ndi.gaussian_filter(shadow, 1.5)
+    shadow = ndi.gaussian_filter(1 - (1 - rel) * fade, 1.5)
     clean_table = target[None, None, :] * _up(shadow, (W, H))[..., None]
-    # the cut: solid inside the objects; within `depth` quarter px of their edges each full-size pixel is kept by how much warmer than the
-    # table it is, so the canvas's own edge decides it, not the quarter-size mask (whose edge takes in table pixels)
-    # (the opening that drops thread clumps also rounds the canvas's corners a little; the edge band gives them back)
-    core = _up(ndi.binary_erosion(obj, disk(depth)).astype(np.float32), (W, H)) > 0.5
-    near = _up(ndi.binary_dilation(obj, disk(edge)).astype(np.float32), (W, H)) > 0.5
-    rel_b = rgb2lab(rgb)[..., 2] - _up(tint, (W, H))
-    m = np.where(core, 1.0, np.where(near, np.clip((rel_b - 2.0) / 4.0, 0, 1), 0.0)).astype(np.float32)
-    m = ndi.gaussian_filter(m, 0.7)
-    solid = np.maximum(ndi.gaussian_filter(ndi.binary_dilation(other, disk(1)).astype(np.float32), 0.8),
-                       ndi.gaussian_filter(kept.astype(np.float32), 3))   # kept boxes fade in softly, so their edges don't show
-    m = np.maximum(m, _up(solid, (W, H)))[..., None]
+    # No hard cut: the photo is kept in a band hugging each object (`hug` quarter px), so its real edge and the shadow
+    # strip along it stay as photographed, fading into the clean table beyond (a cut traced the phone photo's coarse
+    # colour grid and showed as blocky pixels). Within the band the table is evened fully, so it meets the clean
+    # table without a seam, while the objects take only part of the correction (`lift`) and a soft shoulder above
+    # `knee`, so the shaded side brightens without the canvas blowing out; the two blend smoothly across the edge.
+    allobj = obj | kept
+    w = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(2)).astype(np.float32), 3), (W, H))[..., None]
+    gain = (target[None, None, :] / _up(light, (W, H))) ** (1 - (1 - lift) * w)
+    x = rgb * gain
+    soft = np.where(x > knee, knee + (1 - knee) * np.tanh((x - knee) / (1 - knee)), x)
+    even = x * (1 - w) + soft * w
+    m = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(hug)).astype(np.float32), feather), (W, H))[..., None]
     out = even * m + clean_table * (1 - m)
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)), Image.fromarray(((obj | kept) * 255).astype(np.uint8))
 
