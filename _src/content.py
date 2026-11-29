@@ -47,8 +47,7 @@ PROJECTS = [
          meta=[("Type", "Wood and aluminum kitchen tools"), ("Team", "Dhwani & Landon")],
          sections=[
              ("overview", "Overview", ["A wood and aluminum toolset that makes preparing pomegranates easier while honoring the careful ritual around the fruit."], [], 1),
-             ("research", "Research", ["Interviews and a mapping session gathered shared memories of the fruit, from tea making to juicing and fruit preparation. "
-                                       "Testing current tools, from mortar and pestle to hammering and straining, showed most remove seeds by force, taking away from a careful process."],
+             ("research", "Research", ["Interviews mapped shared memories of the fruit, and testing current tools showed most remove seeds by force."],
               [[("anar_session", "Mapping shared memories of the fruit on sticky notes", "Mapping shared memories"),
                 ("anar_mortar", "Testing a mortar and pestle on arils", "Mortar and pestle"),
                 ("anar_strain", "Straining arils by hand", "Straining by hand")]], 1),
