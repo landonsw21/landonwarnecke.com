@@ -92,7 +92,7 @@ def clean_plate(a, table, obj, zone, top, keep):
 
 
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False, tighten=None):
+             return_light=False, tighten=None, gradient=None):
     """With return_light, also returns the light left at each pixel (1 = unshaded), for the reflection to dim by."""
     a = np.asarray(im.convert("RGB"), float)
     H, W = a.shape[:2]
@@ -157,6 +157,13 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     F = 1 + ((Ft - 1) * wt + (Fl - 1) * wl) / np.maximum(ws, 1e-3) * np.clip(ws * 2, 0, 1)
     out = a * F[..., None]
     wdir = np.ones((H, W))
+    if gradient and core:   # ((x, z) on the table, weight on the far side, weight on the near side): the main shadow
+        (gx, gz), g0, g1 = gradient                       # grows from one side of the clock's footprint to the other
+        (fx, fy, _), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
+        rr = np.hypot(xx - fx, (fy - yy) / s)
+        u = ((xx - fx) * gx + (fy - yy) / s * gz) / np.maximum(rr, 1) / np.hypot(gx, gz)
+        F = 1 - (1 - F) * (g0 + (g1 - g0) * (1 + u) / 2)
+        out = a * F[..., None]
     if core:
         (fx, fy, fr), yy, xx = core["footprint"], *np.mgrid[0:H, 0:W]
         r = np.hypot(xx - fx, (fy - yy) / s)                        # distance on the table from the footprint's centre

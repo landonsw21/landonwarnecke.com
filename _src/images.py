@@ -62,7 +62,8 @@ HERO_FIX = {
         sphere=(1369.4, 0.0, 142.0, 211.4),        # the clock as a sphere: x, depth, height of its centre, radius (px)
         light=(0.78, (26.0, 32.0, 40.0), 0.5),     # ambient share; window lobe elevation, azimuth left of the camera, spread (deg); bounce from below
         strength=0.55,
-        tighten=(0.28, 2.5),                       # shading lighter than 28% falls off faster: a tighter, less soft shadow
+        tighten=(0.28, 2.5),
+        gradient=((1.0, 0.0), 0.6, 1.25),          # the main shadow 0.6x on the clock's left, 1.25x on its right                       # shading lighter than 28% falls off faster: a tighter, less soft shadow
         core=dict(footprint=(1370, 624, 156), amount=0.54, falloff=20,   # dark core: a mask around the base's circular footprint,
                   toward=((0.707, -0.707), 0.3, 1.5),           # gathered at its bottom-right (30% of it at the far side),
                   on_object=(0.2, 25)),                         # and on the clock's own lower surface, fading up 25 px
