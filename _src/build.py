@@ -85,7 +85,8 @@ for i, p in enumerate(PROJECTS):
     secs = ""
     for j, (slug, title, paras, imgs, cols) in enumerate(p["sections"]):
         cid = f"{pid}-{slug}"
-        body = "".join(f"<p>{clean(t)}</p>" for t in paras if clean(t))
+        text = "".join(f"<p>{clean(t)}</p>" for t in paras if clean(t))
+        pics = ""
         if imgs:
             cls = f"lw-imgs c{cols}" if cols in (2, 3) and len(imgs) > 1 else "lw-imgs"
             # an image given as (key, alt, "wide") spans all the columns; a list of images is one full-width row at a
@@ -95,7 +96,9 @@ for i, p in enumerate(PROJECTS):
                     return '<div class="lw-jrow">' + "".join(img(k, a, extra=f' style="flex:{META[k]["w"] / META[k]["h"]:.4f} 1 0" data-lb="{pid}"') for k, a in it) + "</div>"
                 k, a, *w = it
                 return img(k, a, f"is-{w[0]}" if w else "", extra=f' data-lb="{pid}"')
-            body += f'<div class="{cls}">' + "".join(one(it) for it in imgs) + "</div>"
+            pics = f'<div class="{cls}">' + "".join(one(it) for it in imgs) + "</div>"
+        # "side" in place of a column count puts the text and its image in one row: text left, image right
+        body = f'<div class="lw-split"><div class="lw-split-text">{text}</div>{pics}</div>' if cols == "side" else text + pics
         secs += (f'<section id="{cid}" class="lw-sec" data-chapter="{cid}"><h3>{e(title)}</h3>'
                  f'<div class="lw-sec-body">{body}</div></section>')
     cards.append(
@@ -285,7 +288,11 @@ body{margin:0; background:#E4DED5; font-family:Manrope, system-ui, sans-serif}
 .lw-skip:focus{left:8px}
 .lw-imgs.c2 .is-wide, .lw-imgs.c3 .is-wide, .lw-imgs .lw-jrow{grid-column:1 / -1}
 .lw-palette{display:flex; flex-wrap:wrap; gap:16px 32px; padding-top:4px}
-.lw-sec-body p:has(> .lw-palette){max-width:none}   /* the swatches take the full width, so three fit on one line */
+.lw-sec-body p:has(> .lw-palette){max-width:none}
+/* text beside its image (a section's columns given as "side"): text 3/5, image 2/5; phones stack them */
+.lw-split{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start}
+.lw-split-text{display:flex; flex-direction:column; gap:16px; min-width:0}
+@media (max-width: 860px){ .lw-split{grid-template-columns:minmax(0,1fr); gap:16px} }   /* the swatches take the full width, so three fit on one line */
 .lw-sw{display:grid; grid-template-columns:48px auto; column-gap:12px; align-items:center}
 .lw-sw i{grid-row:1 / span 2; width:48px; height:48px; border-radius:var(--r-s); border:1px solid #D2CABF}
 .lw-sw b{align-self:end; font-size:16px; line-height:1.25}
