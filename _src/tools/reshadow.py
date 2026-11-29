@@ -92,7 +92,7 @@ def clean_plate(a, table, obj, zone, top, keep):
 
 
 def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, core=None, zone=150, zone_top=520, step=2,
-             return_light=False):
+             return_light=False, tighten=None):
     """With return_light, also returns the light left at each pixel (1 = unshaded), for the reflection to dim by."""
     a = np.asarray(im.convert("RGB"), float)
     H, W = a.shape[:2]
@@ -146,6 +146,11 @@ def reshadow(im, obj_alpha, camera, sphere, light, strength, table_poly, lamp, c
     lw_ = ndimage.gaussian_filter(lampm.astype(float), 1.5)   # smoothed within the lamp only, so its outline gets no fringe
     Fl = np.where(lampm, 1 + ndimage.gaussian_filter((Fl - 1) * lampm, 1.5) / np.maximum(lw_, 1e-6), 1)
 
+    if tighten:   # (level, power): darkening lighter than `level` falls off faster, so the shadow's long soft tail clears sooner
+        lv, pw = tighten
+        for G in (Ft, Fl):
+            Dk = 1 - G
+            G[:] = 1 - np.where(Dk < lv, lv * (np.clip(Dk, 0, None) / lv) ** pw, Dk)
     soft = lambda m: ndimage.gaussian_filter(m.astype(float), 1.2)
     wt, wl = soft(table), soft(lampm)
     ws = wt + wl                                # where the table meets the lamp, each pixel takes both, weighted
