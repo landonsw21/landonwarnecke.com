@@ -33,7 +33,7 @@ PROJECTS = [
          sections=[
              ("overview", "Overview", ["For remote and hybrid workers, who want cooling within arm’s reach that stays out of the way of their work."], [], 1),
              ("research", "Research", ["Current desk fans and portable AC units are bulky, take up desk space, need ice or vibrate while you work. Users care how it looks but put ease of use and fit with the workspace first."],
-              [], 1),
+              [("moai_teardown", "Component teardown of an existing desktop cooling unit: housings, grilles, fan, filter, tank and circuit board")], 1),
              ("ideation", "Ideation", ["Directions included a desk clip-on, a windowsill unit, surround cooling, a desktop unit and multidirectional airflow."],
               [("moai_thumbs", "MOAI thumbnail sketches"), ("moai_m4", "MOAI cardboard and block models with comparison objects"), ("moai_m1", "MOAI pink foam sketch models")], 1),
              ("refinement", "Refinement", ["The desktop direction was refined in sketches and foam models."],

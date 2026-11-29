@@ -176,7 +176,9 @@ def add(key, src, width=1800, rotate=0, flip=False, box=None, paper=False, ink=0
     if flip:
         im = ImageOps.mirror(im)
     if rotate:
-        im = im.rotate(-rotate, expand=True)
+        # quarter turns are exact; any other angle (e.g. 2.2 to level a tilted photo) is resampled, and the corners it
+        # opens up are left for --box to crop away
+        im = im.rotate(-rotate, expand=True, resample=Image.BICUBIC)
     if box:   # crop the source before resizing, so the kept area gets the full width
         im = boxed(im, box)
     if im.width > width:
@@ -425,7 +427,7 @@ if __name__ == "__main__":
         it = iter(args[1:])
         for a in it:
             if a in opts:
-                opts[a] = int(next(it))
+                opts[a] = float(next(it)) if a == "--rotate" else int(next(it))
             elif a == "--box":
                 box = [float(next(it)) for _ in range(4)]
             elif a not in ("--flip", "--paper"):
