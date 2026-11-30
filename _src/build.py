@@ -573,13 +573,16 @@ js = r"""(function () {
     history.replaceState(null, '', '#' + id);
   }
 
-  // ---------- desktop: clicking an open project's text or background closes it (images, links, the section bar and
-  // other controls keep their own actions; selecting text doesn't close it) ----------
+  // ---------- desktop: clicking an open project's text or background closes it, and so does clicking the main area
+  // outside it (the gutter beside the cards, the space between them); images, links, the section bar, other controls,
+  // the sidebar and the image viewer keep their own actions, and selecting text doesn't close it ----------
   document.addEventListener('click', function (e) {
     if (!openId || phone.matches || e.defaultPrevented) return;
-    var d = document.getElementById('d-' + openId);
-    if (!d || !d.contains(e.target)) return;
-    if (e.target.closest('a, button, img, input, textarea, select, label, .lw-chapbar')) return;
+    var d = document.getElementById('d-' + openId), art = document.getElementById('p-' + openId);
+    if (!d || !art) return;
+    var inside = d.contains(e.target);
+    if (!inside && (art.contains(e.target) || !e.target.closest('.lw-main'))) return;
+    if (e.target.closest('a, button, img, input, textarea, select, label, .lw-chapbar, .lw-lb')) return;
     if (window.getSelection && String(window.getSelection()).length) return;
     closeProject(true); history.replaceState(null, '', location.pathname);
   });
