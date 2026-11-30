@@ -34,7 +34,7 @@ def _up(v, size):
     return np.stack([_up(v[..., c], size) for c in range(v.shape[2])], -1)
 
 
-def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.7, knee=0.72, ceiling=0.94):
+def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.7, knee=0.62, ceiling=0.88, highlights=0.5, pull=40):
     im = im.convert("RGB")
     W, H = im.size
     rgb = np.asarray(im).astype(np.float32) / 255
@@ -74,12 +74,21 @@ def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.
     # strip along it stay as photographed, fading into the clean table beyond (a cut traced the phone photo's coarse
     # colour grid and showed as blocky pixels). Within the band the table is evened fully, so it meets the clean
     # table without a seam, while the objects take only part of the correction (`lift`) and a soft shoulder from
-    # `knee` up to `ceiling` (the canvas's lightest folds stay a little below white), so the shaded side brightens
+    # `knee` up to `ceiling` (the canvas's lightest folds stay clearly below the table's colour, so cream still reads
+    # against it), so the shaded side brightens
     # without the canvas blowing out; the two blend smoothly across the edge.
     allobj = obj | kept
     w = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(2)).astype(np.float32), 3), (W, H))[..., None]
     gain = (target[None, None, :] / _up(light, (W, H))) ** (1 - (1 - lift) * w)
     x = rgb * gain
+    # highlights pulled in, like a Highlights slider: a fold lit much brighter than the canvas around it (`highlights`
+    # keeps that share of how much brighter it is), so brightening the shaded side doesn't turn its lit folds white;
+    # the canvas's overall exposure and its shadows stay as they are
+    luma = x.mean(-1)
+    lsmall = np.asarray(Image.fromarray(luma, "F").resize((W // s, H // s), Image.BOX))[..., None]
+    base = _up(_blur_known(lsmall, allobj.astype(np.float32), pull)[..., 0], (W, H))
+    lift_by = np.maximum(luma - base, 0) * (1 - highlights) * w[..., 0]
+    x = x * ((luma - lift_by) / np.maximum(luma, 1e-4))[..., None]
     soft = np.where(x > knee, knee + (ceiling - knee) * np.tanh((x - knee) / (ceiling - knee)), x)
     even = x * (1 - w) + soft * w
     m = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(hug)).astype(np.float32), feather), (W, H))[..., None]
