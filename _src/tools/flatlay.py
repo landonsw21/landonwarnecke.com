@@ -4,6 +4,7 @@ fading into one clean table colour further out.
 
     python3 _src/tools/flatlay.py SRC OUT [--rotate DEG] [--bg R,G,B] [--keep X0,Y0,X1,Y1 ...] [--mask MASK.png]
     python3 _src/tools/flatlay.py SRC OUT --match-left     (light only: right side brought to the left side's light)
+    python3 _src/tools/flatlay.py SRC OUT --even-backdrop  (light only: a white backdrop's darkened corners lifted)
 
 SRC is a path or an images.py source ("Fern/IMG_9372.HEIC"); --rotate turns it first (degrees clockwise, like
 images.py add). The objects are found roughly by colour (anything warmer, in b*, or more colourful than the neutral
@@ -252,6 +253,29 @@ def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5,
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8)), Image.fromarray(preview)
 
 
+def even_backdrop(im, box=None, light=0.84, sat=0.08, top=1.35):
+    """Light only, for a studio shot on a white backdrop: corners the lens darkened (vignetting) are brought up to the
+    backdrop's brightest level. The backdrop's light is measured from its bare white areas (light, nearly grey: the
+    hand and bag are left out and bridged over), and the whole photo is brightened by that smooth field in linear light,
+    so the subject, sitting where the field is already flat, barely changes. `box` crops first (fractions)."""
+    im = im.convert("RGB")
+    if box:
+        W0, H0 = im.size
+        im = im.crop((round(box[0] * W0), round(box[1] * H0), round(box[2] * W0), round(box[3] * H0)))
+    W, H = im.size
+    s = 8
+    small = np.asarray(im.resize((W // s, H // s), Image.BOX)).astype(np.float32) / 255
+    mx, mn = small.max(-1), small.min(-1)
+    bare = ((mx > light) & ((mx - mn) < sat)).astype(np.float32)
+    bare = ndi.binary_erosion(bare > 0, iterations=3).astype(np.float32)
+    lin = _lin(small).mean(-1, keepdims=True)
+    field = np.maximum(_blur_known(lin, bare, 30)[..., 0], 1e-3)
+    ref = np.percentile(field[bare > 0], 90)
+    gain = np.clip(ref / field, 1.0, top)
+    out = _srgb(_lin(np.asarray(im).astype(np.float32) / 255) * _up(gain, (W, H))[..., None])
+    return Image.fromarray((out * 255 + 0.5).astype(np.uint8))
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if len(args) < 2:
@@ -273,6 +297,11 @@ if __name__ == "__main__":
     im = images.flat(Image.open(images.resolve(src)))
     if rotate:
         im = im.rotate(-rotate, expand=True)
+    if "--even-backdrop" in rest:
+        res = even_backdrop(im)
+        res.save(out)
+        print(out, res.size)
+        sys.exit()
     if "--match-left" in rest:
         res, mask = match_left(im)
         res.save(out)
