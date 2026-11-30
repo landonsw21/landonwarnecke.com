@@ -156,7 +156,8 @@ def _srgb(v):
     return np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
 
 
-def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5, rounds=4, reach=220, dim=0.94):
+def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5, rounds=4, reach=220, dim=0.94,
+                top=97, cap=208 / 255, spill=4):
     """Light only, for a photo already retouched by hand: the paper background is brought to the light at the photo's
     left edge, and each object and its shadow are masked and kept.
     - Each object is cut out with OpenCV's GrabCut, seeded from a rough mask by warmth or colour.
@@ -165,8 +166,9 @@ def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5,
       left in would pull the reading down beside each object and over-brighten it).
     - Paper and shadows take the paper's correction: each point is brought to the light at the photo's left edge at
       the same height, so the right side matches the left and every shadow keeps its shape and its depth.
-    - The objects reflect the light more evenly than the paper, so they take only the share of that correction that
-      makes the canvas in the right third match the canvas in the left third.
+    - The objects reflect the light more evenly than the paper, so each model instead gets one exposure of its own: its
+      typical tone set to the canvas's on the left side, as far as its brightest folds stay clearly under the paper.
+      Its folds, shading and gradients stay as photographed.
     - All in linear light; a gentle roll-off above `knee` keeps lit folds from clipping and barely touches the paper.
     Fern's sketch models: Landon's retouched IMG_9372.png, lit about twice as bright on the left as on the right.
     Returns the image and a preview of the masks (objects white, shadows grey)."""
@@ -218,23 +220,34 @@ def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5,
     light = np.maximum(_blur_known(lin_small, paper, 40), 1e-3)
     left = ndi.gaussian_filter1d(light[:, :max(1, round(light.shape[1] * ref))].mean(1, keepdims=True), 10, axis=0)
     ratio = left / light
-    # 4. the objects' share: solved so the canvas in the right third matches the canvas in the left third
-    inner = ndi.binary_erosion(cut_small, iterations=3)
-    xs = np.arange(cut_small.shape[1])[None, :].repeat(cut_small.shape[0], 0)
-    lthird, rthird = inner & (xs < cut_small.shape[1] / 3), inner & (xs > 2 * cut_small.shape[1] / 3)
-    def gap(k):
-        o = _srgb(lin_small * ratio ** k).mean(-1)
-        return np.median(o[rthird]) - np.median(o[lthird])
-    lo, hi = 0.0, 1.0
-    for _ in range(20):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if gap(mid) < 0 else (lo, mid)
-    k_obj = (lo + hi) / 2
-    m = ndi.gaussian_filter(cut.astype(np.float32), 1.0)[..., None]
-    gain = _up(ratio, (W, H)) ** (1 - (1 - k_obj) * m)
-    out = _srgb(_lin(rgb) * gain)
+    # 4. each model gets one exposure of its own, as if balanced by hand, so its folds, shading and gradients stay as
+    #    photographed (brightening by position and then pulling highlights back flattened lit folds): its typical tone
+    #    (median) is set to the canvas's on the left side of the photo, as far as its brightest folds (`top`
+    #    percentile) stay at or below `cap`, clearly under the paper
+    lin_full = _lin(rgb)
+    luma_src = _srgb(lin_full).mean(-1)
+    lbl, n = ndi.label(cut)
+    inner_full = ndi.binary_erosion(cut, iterations=8)
+    xs_full = np.arange(W)[None, :]
+    ref_med = np.median(luma_src[inner_full & (xs_full < W / 3)])
+    model_gain = np.ones(n + 1, np.float32)
+    for i in range(1, n + 1):
+        px = luma_src[(lbl == i) & inner_full]
+        if px.size < 500:
+            continue
+        g = _lin(ref_med) / max(_lin(np.median(px)), 1e-4)
+        g_cap = _lin(cap) / max(_lin(np.percentile(px, top)), 1e-4)
+        model_gain[i] = min(g, g_cap)
+    # each model's gain carried a little past its edge (so its own edge pixels get it), joined by the matte
+    near_lbl = ndi.grey_dilation(lbl, size=(15, 15))
+    obj_gain = model_gain[near_lbl][..., None]
+    # the model's exposure reaches `spill` px past the cut, so canvas edge pixels it missed don't take the paper's much
+    # stronger correction on the dark side (they showed as light rims); the shadow right at an edge just reads deeper
+    m = ndi.gaussian_filter(ndi.binary_dilation(cut, iterations=spill).astype(np.float32), 1.5)[..., None]
+    gain = _up(ratio, (W, H)) * (1 - m) + obj_gain * m
+    out = _srgb(lin_full * gain)
     out = np.where(out > knee, knee + (ceiling - knee) * np.tanh((out - knee) / (ceiling - knee)), out)
-    print(f"objects take the paper's correction to the power {k_obj:.2f}")
+    print("model exposures (x linear):", ' '.join(f"{g:.2f}" for g in model_gain[1:]), f" left canvas median {ref_med * 255:.0f}")
     preview = np.where(cut, 255, np.where(_up(shadow.astype(np.float32), (W, H)) > 0.5, 128, 0)).astype(np.uint8)
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8)), Image.fromarray(preview)
 
