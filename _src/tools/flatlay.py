@@ -1,14 +1,15 @@
-"""Clean up a flat-lay photo: even out the light across the table, then replace the table with one clean colour,
-keeping the soft shadows right around the objects and dropping scuffs, specks and loose threads lying on it. There is
-no hard cut: a narrow band of the photo hugging each object is kept, so its real edge stays as photographed.
+"""Clean up a flat-lay photo: even out the light across the table, cut each object out along its real edge, paint
+out the loose threads, specks and scuffs lying on the table, and set the objects back on it with their real shadows,
+fading into one clean table colour further out.
 
     python3 _src/tools/flatlay.py SRC OUT [--rotate DEG] [--bg R,G,B] [--keep X0,Y0,X1,Y1 ...] [--mask MASK.png]
 
 SRC is a path or an images.py source ("Fern/IMG_9372.HEIC"); --rotate turns it first (degrees clockwise, like
-images.py add). The objects are found by colour: anything warmer (b* in Lab) or more colourful than the neutral
-table, or very dark; thin things (loose threads) are opened away. --keep boxes (fractions of the turned photo) keep
-the original pixels where an object is the table's own colour (Fern's white bottle beside the Altoids tin).
---mask saves the object mask, to check what was kept. Used for Fern's canvas sketch models.
+images.py add). The objects are found roughly by colour (anything warmer, in b*, or more colourful than the neutral
+table, or very dark), then cut out exactly with OpenCV's GrabCut. --keep boxes (fractions of the turned photo) are
+always kept as object, for parts the table's own colour (Fern's white bottle beside the Altoids tin). --mask saves the
+cut-out, to check it. Needs opencv-python-headless (4.11 works with this Anaconda's numpy 1.26; 5.x needs numpy 2).
+Used for Fern's canvas sketch models.
 """
 import os
 import sys
@@ -17,6 +18,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 from skimage.color import rgb2lab
 from skimage.morphology import disk, binary_opening, binary_closing, remove_small_objects
+import cv2
 
 
 def _blur_known(v, known, sigma):
@@ -34,7 +36,7 @@ def _up(v, size):
     return np.stack([_up(v[..., c], size) for c in range(v.shape[2])], -1)
 
 
-def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.5, knee=0.56, ceiling=0.84, highlights=0.5, pull=40):
+def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, sure=5.0, colourful=14.0, dark=15.0, thread=16, depth=6, edge=5, rounds=4, spot=11, hug=30, feather=8.0, reach=120, shade=(0.72, 1.0), lift=0.5, knee=0.56, ceiling=0.84, highlights=0.5, pull=40):
     im = im.convert("RGB")
     W, H = im.size
     rgb = np.asarray(im).astype(np.float32) / 255
@@ -70,30 +72,79 @@ def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.
     fade = np.clip(1 - dist / (reach / s), 0, 1) ** 1.5
     shadow = ndi.gaussian_filter(1 - (1 - rel) * fade, 1.5)
     clean_table = target[None, None, :] * _up(shadow, (W, H))[..., None]
-    # No hard cut: the photo is kept in a band hugging each object (`hug` quarter px), so its real edge and the shadow
-    # strip along it stay as photographed, fading into the clean table beyond (a cut traced the phone photo's coarse
-    # colour grid and showed as blocky pixels). Within the band the table is evened fully, so it meets the clean
-    # table without a seam, while the objects take only part of the correction (`lift`) and a soft shoulder from
-    # `knee` up to `ceiling` (the canvas's lightest folds stay clearly below the table's colour, so cream still reads
-    # against it), so the shaded side brightens
-    # without the canvas blowing out; the two blend smoothly across the edge.
+    # Table and objects are toned apart and joined along each object's real edge:
+    # 1. The table is evened fully (`full`) right up to the objects, so they sit in no darker halo, and is never lighter
+    #    than the clean table colour (a strip lit brighter than the light around it would glow).
+    # 2. Each object is cut out by GrabCut, which weighs colour and edges together at full size: its solid middle
+    #    (`depth` quarter px in from the rough mask) is surely object, anything `edge` quarter px outside surely
+    #    table, and the band between is decided by GrabCut. Earlier tries without it failed: a cut by colour alone
+    #    traced the phone photo's coarse colour grid as blocky pixels; by brightness alone it missed the canvas's edge.
+    # 3. On the table, loose threads, specks and scuffs (anything thin and lighter or darker than the table around
+    #    it, found with top-hat filters `spot` px wide) are painted out from the table around them (OpenCV inpaint),
+    #    so the real shadows keep their crisp edges.
+    # 4. The objects take only part of the correction (`lift`), with broad lit areas pulled in (`highlights`) and a
+    #    soft shoulder from `knee` up to `ceiling`, so the canvas reads cream, not white.
+    # 5. The table with its real shadows is kept out to `hug` quarter px from each object, then fades into the clean
+    #    table.
     allobj = obj | kept
-    w = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(2)).astype(np.float32), 3), (W, H))[..., None]
-    gain = (target[None, None, :] / _up(light, (W, H))) ** (1 - (1 - lift) * w)
-    x = rgb * gain
-    # highlights pulled in, like a Highlights slider: a fold lit much brighter than the canvas around it (`highlights`
-    # keeps that share of how much brighter it is), so brightening the shaded side doesn't turn its lit folds white;
-    # the canvas's overall exposure and its shadows stay as they are
+    full = np.clip(rgb * _up(target / light, (W, H)), 0, 1)
+    top = target[None, None, :] - 0.05                                  # eases into the clean colour, so the table's
+    capped = np.where(full > top, top + 0.05 * np.tanh((full - top) / 0.05), full)   # grain doesn't flicker at a cap
+    full8 = (capped * 255 + 0.5).astype(np.uint8)
+    core = _up(ndi.binary_erosion(obj, disk(depth)).astype(np.float32), (W, H)) > 0.5
+    near = _up(ndi.binary_dilation(allobj, disk(edge)).astype(np.float32), (W, H)) > 0.5
+    rough = _up(obj.astype(np.float32), (W, H)) > 0.5
+    special = _up(ndi.binary_dilation(other | kept, disk(1)).astype(np.float32), (W, H)) > 0.5
+    warmish = (rgb2lab(np.clip(rgb, 0, 1))[..., 2] - _up(tint, (W, H))) > rel_warm
+    warmish = ndi.binary_closing(warmish, iterations=4)
+    sure_warm = _up(((lab[..., 2] - tint) > sure).astype(np.float32), (W, H)) > 0.5
+    cut = np.zeros((H, W), bool)
+    comps, n = ndi.label(near)
+    bgr = cv2.cvtColor((full * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
+    for i, sl in enumerate(ndi.find_objects(comps), 1):
+        y0, y1 = max(0, sl[0].start - 16), min(H, sl[0].stop + 16)
+        x0, x1 = max(0, sl[1].start - 16), min(W, sl[1].stop + 16)
+        here = comps[y0:y1, x0:x1] == i
+        gc = np.full(here.shape, cv2.GC_BGD, np.uint8)
+        gc[here] = cv2.GC_PR_BGD
+        gc[here & rough[y0:y1, x0:x1] & warmish[y0:y1, x0:x1]] = cv2.GC_PR_FGD   # neutral parts of the rough mask
+        # are mostly shadow it took in, so they start as probably table
+        gc[here & ((core & sure_warm)[y0:y1, x0:x1] | special[y0:y1, x0:x1])] = cv2.GC_FGD   # surely canvas only where
+        # clearly warm: a shadow beside the canvas can catch enough warm bounce to pass the rough mask's test
+        if not (gc == cv2.GC_FGD).any():
+            continue
+        bm, fm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+        cv2.grabCut(np.ascontiguousarray(bgr[y0:y1, x0:x1]), gc, None, bm, fm, rounds, cv2.GC_INIT_WITH_MASK)
+        cut[y0:y1, x0:x1] |= (gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)
+    cut = binary_opening(cut, disk(4)) | special                       # loose threads and fibres off an edge go first,
+    cut = ndi.binary_fill_holes(cut)                                    # so a thread looping onto the canvas can't
+    # enclose a patch of shadow that filling holes would then take in
+    cut = ndi.gaussian_filter(cut.astype(np.float32), 2.5) > 0.5        # no stair-steps or wobble
+    self_cut = cut
+    # 3. threads and specks on the table, painted out
+    gray = cv2.GaussianBlur(cv2.cvtColor(full8, cv2.COLOR_RGB2GRAY), (0, 0), 1.2)   # photo noise isn't a thread
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (spot, spot))
+    light_spot = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, k) > 9
+    dark_spot = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, k) > 9
+    spots = remove_small_objects((light_spot | dark_spot) & ~ndi.binary_dilation(cut, iterations=3), 40)
+    spots = ndi.binary_dilation(spots, iterations=2)
+    table8 = cv2.inpaint(full8, spots.astype(np.uint8) * 255, 4, cv2.INPAINT_TELEA)
+    table8 = cv2.bilateralFilter(table8, 9, 12, 6)                      # the evening amplified the photo's grain;
+    table = table8.astype(np.float32) / 255                             # this smooths it and keeps shadow edges
+    # 4. the objects' own tone
+    x = rgb * _up((target / light) ** lift, (W, H))
     luma = x.mean(-1)
     lsmall = np.asarray(Image.fromarray(luma, "F").resize((W // s, H // s), Image.BOX))[..., None]
     base = _up(_blur_known(lsmall, allobj.astype(np.float32), pull)[..., 0], (W, H))
-    lift_by = np.maximum(luma - base, 0) * (1 - highlights) * w[..., 0]
-    x = x * ((luma - lift_by) / np.maximum(luma, 1e-4))[..., None]
-    soft = np.where(x > knee, knee + (ceiling - knee) * np.tanh((x - knee) / (ceiling - knee)), x)
-    even = x * (1 - w) + soft * w
+    x = x * ((luma - np.maximum(luma - base, 0) * (1 - highlights)) / np.maximum(luma, 1e-4))[..., None]
+    x = np.where(x > knee, knee + (ceiling - knee) * np.tanh((x - knee) / (ceiling - knee)), x)
+    # 5. together
     m = _up(ndi.gaussian_filter(ndi.binary_dilation(allobj, disk(hug)).astype(np.float32), feather), (W, H))[..., None]
-    out = even * m + clean_table * (1 - m)
-    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)), Image.fromarray(((obj | kept) * 255).astype(np.uint8))
+    ground = table * m + clean_table * (1 - m)
+    matte = ndi.gaussian_filter(cut.astype(np.float32), 0.8)[..., None]
+    out = x * matte + ground * (1 - matte)
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)), Image.fromarray((self_cut * 255).astype(np.uint8))
+
 
 
 if __name__ == "__main__":
