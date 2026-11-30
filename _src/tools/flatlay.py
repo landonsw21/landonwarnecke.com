@@ -34,7 +34,7 @@ def _up(v, size):
     return np.stack([_up(v[..., c], size) for c in range(v.shape[2])], -1)
 
 
-def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.7, knee=0.62, ceiling=0.88, highlights=0.5, pull=40):
+def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, colourful=14.0, dark=28.0, thread=16, hug=5, feather=2.0, reach=120, shade=(0.72, 1.0), lift=0.5, knee=0.56, ceiling=0.84, highlights=0.5, pull=40):
     im = im.convert("RGB")
     W, H = im.size
     rgb = np.asarray(im).astype(np.float32) / 255
