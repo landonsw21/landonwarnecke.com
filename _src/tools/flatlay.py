@@ -165,8 +165,8 @@ def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5,
     - Its shadow is the paper within `reach` px of it that is darker than the paper's own light there (by `dim`).
     - The paper's light is measured from bare paper only, objects and shadows both left out and bridged over (shadow
       left in would pull the reading down beside each object and over-brighten it).
-    - Paper and shadows take the paper's correction: each point is brought to the light at the photo's left edge at
-      the same height, so the right side matches the left and every shadow keeps its shape and its depth.
+    - Paper and shadows take the paper's correction: each point is brought to one level, the left edge's average, so
+      the paper is even across and from top to bottom, and every shadow keeps its shape and its depth.
     - The objects reflect the light more evenly than the paper, so each model instead gets one exposure of its own: its
       typical tone set to the canvas's on the left side, as far as its brightest folds stay clearly under the paper.
       Its folds, shading and gradients stay as photographed.
@@ -219,7 +219,8 @@ def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5,
         # rows of objects is enclosed too, but it is paper
         paper = (~ndi.binary_dilation(shadow | cut_small, disk(3))).astype(np.float32)
     light = np.maximum(_blur_known(lin_small, paper, 40), 1e-3)
-    left = ndi.gaussian_filter1d(light[:, :max(1, round(light.shape[1] * ref))].mean(1, keepdims=True), 10, axis=0)
+    # one level for all the paper: the left edge's average (row by row, the left edge itself was darker at the top)
+    left = light[:, :max(1, round(light.shape[1] * ref))].reshape(-1, 3).mean(0)[None, None, :]
     ratio = left / light
     # 4. each model gets one exposure of its own, as if balanced by hand, so its folds, shading and gradients stay as
     #    photographed (brightening by position and then pulling highlights back flattened lit folds): its typical tone
