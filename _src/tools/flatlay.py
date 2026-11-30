@@ -3,6 +3,7 @@ out the loose threads, specks and scuffs lying on the table, and set the objects
 fading into one clean table colour further out.
 
     python3 _src/tools/flatlay.py SRC OUT [--rotate DEG] [--bg R,G,B] [--keep X0,Y0,X1,Y1 ...] [--mask MASK.png]
+    python3 _src/tools/flatlay.py SRC OUT --match-left     (light only: right side brought to the left side's light)
 
 SRC is a path or an images.py source ("Fern/IMG_9372.HEIC"); --rotate turns it first (degrees clockwise, like
 images.py add). The objects are found roughly by colour (anything warmer, in b*, or more colourful than the neutral
@@ -146,6 +147,97 @@ def clean(im, bg=(238, 237, 234), keep=(), warm=6.0, rel_warm=3.5, sure=5.0, col
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)), Image.fromarray((self_cut * 255).astype(np.uint8))
 
 
+def _lin(v):
+    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+
+
+def _srgb(v):
+    v = np.clip(v, 0, 1)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
+
+
+def match_left(im, ref=0.06, warm=7.0, knee=0.80, ceiling=0.92, depth=6, edge=5, rounds=4, reach=220, dim=0.94):
+    """Light only, for a photo already retouched by hand: the paper background is brought to the light at the photo's
+    left edge, and each object and its shadow are masked and kept.
+    - Each object is cut out with OpenCV's GrabCut, seeded from a rough mask by warmth or colour.
+    - Its shadow is the paper within `reach` px of it that is darker than the paper's own light there (by `dim`).
+    - The paper's light is measured from bare paper only, objects and shadows both left out and bridged over (shadow
+      left in would pull the reading down beside each object and over-brighten it).
+    - Paper and shadows take the paper's correction: each point is brought to the light at the photo's left edge at
+      the same height, so the right side matches the left and every shadow keeps its shape and its depth.
+    - The objects reflect the light more evenly than the paper, so they take only the share of that correction that
+      makes the canvas in the right third match the canvas in the left third.
+    - All in linear light; a gentle roll-off above `knee` keeps lit folds from clipping and barely touches the paper.
+    Fern's sketch models: Landon's retouched IMG_9372.png, lit about twice as bright on the left as on the right.
+    Returns the image and a preview of the masks (objects white, shadows grey)."""
+    im = im.convert("RGB")
+    W, H = im.size
+    s = 4
+    rgb = np.asarray(im).astype(np.float32) / 255
+    small = np.asarray(im.resize((W // s, H // s), Image.BOX)).astype(np.float32) / 255
+    lin_small = _lin(small)
+    lab = rgb2lab(small)
+    obj = (lab[..., 2] > warm) | (np.hypot(lab[..., 1], lab[..., 2]) > 14) | (lab[..., 0] < 20)
+    obj = remove_small_objects(ndi.binary_fill_holes(ndi.binary_closing(binary_opening(obj, disk(2)), iterations=3)), 300)
+    # 1. each object, cut out
+    core = _up(ndi.binary_erosion(obj, disk(depth)).astype(np.float32), (W, H)) > 0.5
+    near = _up(ndi.binary_dilation(obj, disk(edge)).astype(np.float32), (W, H)) > 0.5
+    rough = _up(obj.astype(np.float32), (W, H)) > 0.5
+    bgr = cv2.cvtColor((rgb * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
+    cut = np.zeros((H, W), bool)
+    comps, n = ndi.label(near)
+    for i, sl in enumerate(ndi.find_objects(comps), 1):
+        y0, y1 = max(0, sl[0].start - 16), min(H, sl[0].stop + 16)
+        x0, x1 = max(0, sl[1].start - 16), min(W, sl[1].stop + 16)
+        here = comps[y0:y1, x0:x1] == i
+        gc = np.full(here.shape, cv2.GC_BGD, np.uint8)
+        gc[here] = cv2.GC_PR_BGD
+        gc[here & rough[y0:y1, x0:x1]] = cv2.GC_PR_FGD
+        gc[here & core[y0:y1, x0:x1]] = cv2.GC_FGD
+        if not (gc == cv2.GC_FGD).any():
+            continue
+        bm, fm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+        cv2.grabCut(np.ascontiguousarray(bgr[y0:y1, x0:x1]), gc, None, bm, fm, rounds, cv2.GC_INIT_WITH_MASK)
+        cut[y0:y1, x0:x1] |= (gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)
+    cut = ndi.binary_fill_holes(binary_opening(cut, disk(3)))
+    cut = ndi.gaussian_filter(cut.astype(np.float32), 2.0) > 0.5
+    cut_small = np.asarray(Image.fromarray(cut.astype(np.uint8) * 255).resize((W // s, H // s), Image.BOX)) > 64
+    # 2. each object's shadow, and 3. the bare paper's light
+    luma = lin_small.mean(-1, keepdims=True)
+    dist = ndi.distance_transform_edt(~cut_small)
+    paper = (dist > reach / s).astype(np.float32)                       # far from everything: surely bare paper
+    shadow = np.zeros(cut_small.shape, bool)
+    for _ in range(3):
+        light1 = np.maximum(_blur_known(luma, paper, 40)[..., 0], 1e-3)
+        shadow = (luma[..., 0] < dim * light1) & (dist <= reach / s) & ~cut_small
+        shadow = ndi.binary_closing(binary_opening(shadow, disk(1)), iterations=2)
+        holes = ndi.binary_fill_holes(shadow | cut_small) & ~(shadow | cut_small)
+        shadow |= holes & ~remove_small_objects(holes, 1500)            # only small pockets: the lit gap between two
+        # rows of objects is enclosed too, but it is paper
+        paper = (~ndi.binary_dilation(shadow | cut_small, disk(3))).astype(np.float32)
+    light = np.maximum(_blur_known(lin_small, paper, 40), 1e-3)
+    left = ndi.gaussian_filter1d(light[:, :max(1, round(light.shape[1] * ref))].mean(1, keepdims=True), 10, axis=0)
+    ratio = left / light
+    # 4. the objects' share: solved so the canvas in the right third matches the canvas in the left third
+    inner = ndi.binary_erosion(cut_small, iterations=3)
+    xs = np.arange(cut_small.shape[1])[None, :].repeat(cut_small.shape[0], 0)
+    lthird, rthird = inner & (xs < cut_small.shape[1] / 3), inner & (xs > 2 * cut_small.shape[1] / 3)
+    def gap(k):
+        o = _srgb(lin_small * ratio ** k).mean(-1)
+        return np.median(o[rthird]) - np.median(o[lthird])
+    lo, hi = 0.0, 1.0
+    for _ in range(20):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if gap(mid) < 0 else (lo, mid)
+    k_obj = (lo + hi) / 2
+    m = ndi.gaussian_filter(cut.astype(np.float32), 1.0)[..., None]
+    gain = _up(ratio, (W, H)) ** (1 - (1 - k_obj) * m)
+    out = _srgb(_lin(rgb) * gain)
+    out = np.where(out > knee, knee + (ceiling - knee) * np.tanh((out - knee) / (ceiling - knee)), out)
+    print(f"objects take the paper's correction to the power {k_obj:.2f}")
+    preview = np.where(cut, 255, np.where(_up(shadow.astype(np.float32), (W, H)) > 0.5, 128, 0)).astype(np.uint8)
+    return Image.fromarray((out * 255 + 0.5).astype(np.uint8)), Image.fromarray(preview)
+
 
 if __name__ == "__main__":
     args = sys.argv[1:]
@@ -168,6 +260,13 @@ if __name__ == "__main__":
     im = images.flat(Image.open(images.resolve(src)))
     if rotate:
         im = im.rotate(-rotate, expand=True)
+    if "--match-left" in rest:
+        res, mask = match_left(im)
+        res.save(out)
+        if mask_out:
+            mask.save(mask_out)
+        print(out, res.size)
+        sys.exit()
     res, mask = clean(im, bg, keep)
     res.save(out)
     if mask_out:
